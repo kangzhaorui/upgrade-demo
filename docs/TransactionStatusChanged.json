@@ -1,0 +1,9 @@
+{
+    "type": "TransactionStatusChanged",
+    "timestampCreated": "2024-01-01T12:00:00Z",
+    "transactionId": "abc123",
+    "productId": "prod-001",
+    "status": "Started",
+    "originator": "Local",
+    "scope": "Purchase"
+}

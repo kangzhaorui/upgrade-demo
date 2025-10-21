@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>咖啡机IoT客户端</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- 使用Ant Design CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.12.8/dist/reset.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.12.8/dist/antd.min.css">
+</head>
+
+<body>
+    <div id="app">
+        <!-- 头部工具栏 -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="icon">☕</span>
+                    咖啡机IoT客户端
+                </h1>
+
+            </div>
+        </header>
+
+        <!-- 主要内容区域 - 田字格布局 -->
+        <main class="main-content">
+            <!-- 左上：WebSocket连接控制面板 -->
+            <section class="websocket-panel">
+                <div class="panel-header">
+                    <h2>WebSocket 连接设置</h2>
+                </div>
+                <div class="panel-content">
+                    <div class="connection-status-inline">
+                        <span id="status-indicator" class="status-indicator disconnected"></span>
+                        <span id="status-text">未连接</span>
+                    </div>
+                    <div class="input-group">
+                        <label for="websocket-url">WebSocket地址:</label>
+                        <div class="input-with-action">
+                            <input type="text" id="websocket-url" value=""
+                                placeholder="请输入WebSocket服务器地址，例如: ws://localhost:8080/ws">
+                            <button id="scan-ws-btn" class="button-group btn btn-primary" title="扫描局域网可用WebSocket服务" aria-label="扫描" style="width: 10%;">
+                            扫描
+                            </button>
+                        </div>
+                    </div>
+                    <div class="controls-row">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="auto-connect-ws" />
+                            自动连接WebSocket
+                        </label>
+                        <div class="button-group">
+                            <button id="connect-btn" class="btn btn-primary">连接</button>
+                            <button id="disconnect-btn" class="btn btn-secondary" disabled>断开连接</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右上：MQTT 状态与设置面板 -->
+            <section class="mqtt-panel">
+                <div class="panel-header">
+                    <h2>MQTT 状态与设置</h2>
+                </div>
+                <div class="panel-content">
+                    <div class="mqtt-status">
+                        <span class="status-label">状态:</span>
+                        <span id="mqtt-status-text" class="mqtt-status-text">未连接</span>
+                    </div>
+                    <div class="mqtt-settings">
+                        <div class="input-group">
+                            <label for="mqtt-broker-url">Broker地址:</label>
+                            <input type="text" id="mqtt-broker-url" placeholder="例如: tcp://172.35.65.17:1883">
+                        </div>
+                        <div class="input-group">
+                            <label for="mqtt-client-id">客户端ID:</label>
+                            <input type="text" id="mqtt-client-id" placeholder="请输入MQTT客户端ID">
+                        </div>
+                        <div class="input-group">
+                            <label for="mqtt-password">JWT/密码:</label>
+                            <input type="password" id="mqtt-password" placeholder="请输入JWT token或密码">
+                        </div>
+                        <div class="input-group">
+                            <label for="mqtt-topic">主题:</label>
+                            <input type="text" id="mqtt-topic" placeholder="请输入MQTT主题">
+                        </div>
+                        <div class="input-group">
+                            <label for="mqtt-qos">QoS:</label>
+                            <select id="mqtt-qos">
+                                <option value="0">0 - 最多一次</option>
+                                <option value="1" selected>1 - 至少一次</option>
+                                <option value="2">2 - 恰好一次</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="controls-row">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="auto-connect-mqtt" />
+                            自动连接MQTT
+                        </label>
+                        <div class="mqtt-actions">
+                            <button id="mqtt-connect-btn" class="btn btn-primary">连接MQTT</button>
+                            <button id="mqtt-disconnect-btn" class="btn btn-secondary" disabled>断开MQTT</button>
+                        </div>
+                    </div>
+                
+                </div>
+            </section>
+
+            <!-- 左下：WebSocket消息显示区域 -->
+            <section class="websocket-message-panel">
+                <div class="panel-header">
+                    <h2>WebSocket 消息</h2>
+                    <div class="panel-actions">
+                        <button id="clear-websocket-messages" class="btn btn-outline">清空</button>
+                        <button id="export-websocket-messages" class="btn btn-outline">导出</button>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div id="websocket-message-display" class="message-display">
+                        <div class="no-messages">
+                            <span class="icon">📡</span>
+                            <p>等待WebSocket消息...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右下：MQTT消息显示区域 -->
+            <section class="mqtt-message-panel">
+                <div class="panel-header">
+                    <h2>MQTT 消息</h2>
+                    <div class="panel-actions">
+                        <button id="clear-mqtt-messages" class="btn btn-outline">清空</button>
+                        <button id="export-mqtt-messages" class="btn btn-outline">导出</button>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div id="mqtt-message-display" class="message-display">
+                        <div class="no-messages">
+                            <span class="icon">📨</span>
+                            <p>等待MQTT消息...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 状态栏 -->
+        <footer class="status-bar">
+            <div class="status-info">
+                <span id="message-count">WebSocket消息: 0</span>
+                <span id="mqtt-message-count">MQTT消息: 0</span>
+                <span id="connection-time">连接时间: --</span>
+                <span id="last-message-time">最后消息: --</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 消息详情模态框 -->
+    <div id="message-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>消息详情</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <pre id="message-detail"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/renderer.js"></script>
+</body>
+
+</html>

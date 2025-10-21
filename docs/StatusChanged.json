@@ -1,0 +1,28 @@
+{
+    "activeErrors": [606, 604, 608],
+    "outletsRinsing": {
+        "coffee": false,
+        "coldMedia": false,
+        "instant": false,
+        "media": false,
+        "milk": false,
+        "steam": false
+    },
+    "resourceState": {
+        "containerCoffeeGrounds": "AlmostOut",
+        "grinderPos1": "Unavailable",
+        "grinderPos2": "Unavailable",
+        "insertionFlap": "Available"
+    },
+    "resourcesLocked": {
+        "coffee": false,
+        "container1": true,
+        "container2": true,
+        "containerCoffeeGround": false,
+        "door": false,
+        "steam": false,
+        "water": false
+    },
+    "status": "Ready",
+    "type": "StatusChanged"
+}

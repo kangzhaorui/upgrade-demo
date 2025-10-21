@@ -1,0 +1,70 @@
+{
+  "name": "hsayi-iot-client-electron",
+  "version": "1.0.0",
+  "description": "咖啡机WebSocket客户端 - Electron版本",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --enable-logging",
+    "dev": "npm run start:dev",
+    "start:dev": "cross-env NODE_ENV=dev electron .",
+    "start:test": "cross-env NODE_ENV=test electron .",
+    "start:prod": "cross-env NODE_ENV=prod electron .",
+    "build": "electron-builder",
+    "build:dev": "cross-env NODE_ENV=dev electron-builder",
+    "build:test": "cross-env NODE_ENV=test electron-builder",
+    "build:prod": "cross-env NODE_ENV=prod electron-builder",
+    "build-win": "electron-builder --win",
+    "build-win-x64": "electron-builder --win --x64",
+    "build-win-x86": "electron-builder --win --ia32",
+    "build-win-all": "electron-builder --win --x64 --ia32"
+  },
+  "keywords": [
+    "electron",
+    "websocket",
+    "coffee-machine",
+    "iot"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^22.3.27",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "mqtt": "^5.3.4",
+    "portscanner": "^2.2.0",
+    "ws": "^8.18.3"
+  },
+  "build": {
+    "appId": "com.hsayi.iot.client",
+    "productName": "coffeeIot",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "config/**/*",
+      "node_modules/**/*",
+      "build/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "runIot.bat",
+        "to": "runIot.bat"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icons/app-icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "type": "commonjs"
+}

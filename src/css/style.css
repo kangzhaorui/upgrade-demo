@@ -1,0 +1,527 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    background: #f5f5f5;
+    color: #333;
+    overflow: hidden;
+}
+
+#app {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 头部样式 */
+.header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.title {
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.title .icon {
+    font-size: 24px;
+}
+
+/* 新增：WebSocket设置面板内的连接状态行，一行展示 */
+.connection-status-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+/* 复用现有的指示灯样式 */
+.status-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 2s infinite;
+}
+
+.status-indicator.connected {
+    background: #52c41a;
+}
+
+.status-indicator.disconnected {
+    background: #ff4d4f;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+/* 主内容区域 - 田字格布局 */
+.main-content {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+    padding: 16px;
+    overflow: hidden;
+}
+
+/* 面板通用样式 */
+.websocket-panel,
+.mqtt-panel,
+.websocket-message-panel,
+.mqtt-message-panel {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fafafa;
+}
+
+.panel-header h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #262626;
+}
+
+.panel-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.panel-content {
+    flex: 1;
+    padding: 20px;
+    overflow: auto;
+}
+
+/* WebSocket和MQTT设置面板样式 */
+.websocket-panel .panel-content,
+.mqtt-panel .panel-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* MQTT面板特殊布局 */
+.mqtt-panel .panel-content {
+    gap: 12px;
+}
+
+.mqtt-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.mqtt-settings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.mqtt-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.mqtt-publish {
+    border-top: 1px solid #f0f0f0;
+    padding-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mqtt-publish textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* 输入控件样式 */
+.input-group {
+    margin-bottom: 16px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #595959;
+}
+
+/* 仅对文本类输入控件应用通用样式，排除checkbox */
+.input-group input:not([type="checkbox"]),
+.input-group select,
+.input-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border-color 0.3s;
+}
+
+/* checkbox 与文本同一行显示 */
+.input-group input[type="checkbox"] {
+    width: auto;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+.input-group input:not([type="checkbox"]):focus,
+.input-group select:focus {
+    outline: none;
+    border-color: #1890ff;
+    box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+}
+
+.button-group {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+}
+
+/* 按钮样式 */
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: #1890ff;
+    color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: #40a9ff;
+}
+
+.btn-secondary {
+    background: #f5f5f5;
+    color: #595959;
+    border: 1px solid #d9d9d9;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: #e6f7ff;
+    border-color: #1890ff;
+    color: #1890ff;
+}
+
+.btn-outline {
+    background: transparent;
+    color: #1890ff;
+    border: 1px solid #1890ff;
+}
+
+.btn-outline:hover:not(:disabled) {
+    background: #e6f7ff;
+}
+
+/* 消息显示区域 */
+.message-display {
+    height: 100%;
+    overflow-y: auto;
+    border: 1px solid #f0f0f0;
+    border-radius: 6px;
+    background: #fafafa;
+}
+
+.no-messages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: #8c8c8c;
+}
+
+.no-messages .icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+}
+
+.message-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.message-item:hover {
+    background: #e6f7ff;
+}
+
+.message-item:last-child {
+    border-bottom: none;
+}
+
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.message-type {
+    font-weight: 600;
+    color: #1890ff;
+    font-size: 14px;
+}
+
+.message-time {
+    font-size: 12px;
+    color: #8c8c8c;
+}
+
+.message-preview {
+    font-size: 13px;
+    color: #595959;
+    line-height: 1.4;
+    max-height: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 状态栏 */
+.status-bar {
+    background: white;
+    border-top: 1px solid #f0f0f0;
+    padding: 8px 20px;
+    font-size: 12px;
+    color: #8c8c8c;
+}
+
+.status-info {
+    display: flex;
+    gap: 20px;
+}
+
+/* 模态框 */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal.show {
+    display: flex;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 8px;
+    width: 80%;
+    max-width: 800px;
+    max-height: 80%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #8c8c8c;
+}
+
+.modal-close:hover {
+    color: #ff4d4f;
+}
+
+.modal-body {
+    flex: 1;
+    padding: 20px;
+    overflow: auto;
+}
+
+.modal-body pre {
+    background: #f5f5f5;
+    padding: 16px;
+    border-radius: 6px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+/* MQTT状态文本颜色 */
+.mqtt-status-text.connected {
+    color: #52c41a;
+    font-weight: 600;
+}
+
+.mqtt-status-text.disconnected {
+    color: #ff4d4f;
+    font-weight: 600;
+}
+
+/* 响应式设计 */
+@media (max-width: 1200px) {
+    .main-content {
+        gap: 12px;
+        padding: 12px;
+    }
+}
+
+@media (max-width: 800px) {
+    .main-content {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto;
+    }
+    
+    .mqtt-settings {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 行内控件容器：复选框 + 按钮在一行 */
+.controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #595959;
+    font-weight: 500;
+}
+
+/* 保持按钮组在行内 */
+.controls-row .button-group,
+.controls-row .mqtt-actions {
+    display: inline-flex;
+    gap: 8px;
+}
+.input-with-action {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+.input-with-action input {
+  flex: 1 1 auto;
+  height: 32px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.input-with-action .ant-btn.ant-btn-icon-only {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin-left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+}
++/* 让 input-with-action 中的标准按钮与“连接”按钮一致并贴合输入框 */
++.input-with-action .btn {
++  height: 32px;
++  margin-left: 0;
++  border-top-left-radius: 0;
++  border-bottom-left-radius: 0;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  padding: 0 12px;
++}

@@ -1,0 +1,180 @@
+{
+  "eventOccurred": {
+    "type": "EventOccurred",
+    "eventCode": "string",
+    "example": {
+      "type": "EventOccurred",
+      "eventCode": "E461"
+    },
+    "description": "当新事件(Exxx)发生时接收通知",
+    "required": ["type", "eventCode"]
+  },
+  "statusChanged": {
+    "type": "StatusChanged",
+    "status": "string",
+    "resourceState": "object",
+    "resourcesLocked": {
+      "steam": "boolean",
+      "water": "boolean",
+      "coffee": "boolean",
+      "milk": "boolean",
+      "flavor": "boolean",
+      "powder": "boolean",
+      "coldMedia": "boolean",
+      "ice": "boolean",
+      "door": "boolean",
+      "container1": "boolean",
+      "container2": "boolean",
+      "container3": "boolean",
+      "container4": "boolean",
+      "containerMilk1": "boolean",
+      "containerMilk2": "boolean",
+      "containerFlavor1": "boolean",
+      "containerFlavor2": "boolean",
+      "containerFlavor3": "boolean",
+      "containerFlavor4": "boolean",
+      "containerFlavor5": "boolean",
+      "containerFlavor6": "boolean",
+      "containerColdMediaModule1Reservoir1": "boolean",
+      "containerColdMediaModule1Reservoir2": "boolean",
+      "containerColdMediaModule2Reservoir1": "boolean",
+      "containerColdMediaModule2Reservoir2": "boolean",
+      "containerColdMediaModule3Reservoir1": "boolean",
+      "containerColdMediaModule3Reservoir2": "boolean",
+      "containerColdMediaModule4Reservoir1": "boolean",
+      "containerColdMediaModule4Reservoir2": "boolean",
+      "containerWaterSupply": "boolean",
+      "containerGreywater": "boolean",
+      "containerCoffeeGround": "boolean"
+    },
+    "outletsRinsing": {
+      "steam": "boolean",
+      "coffee": "boolean",
+      "milk": "boolean",
+      "coldMedia": "boolean",
+      "media": "boolean",
+      "instant": "boolean"
+    },
+    "activeErrors": "array<integer>",
+    "cupDetection": {
+      "detectionState": "string",
+      "detectedCupSize": "string",
+      "detectedOutletPosition": "string"
+    },
+    "example": {
+      "type": "StatusChanged",
+      "status": "NeedsMaintenance",
+      "resourceState": {},
+      "resourcesLocked": {
+        "steam": false,
+        "water": false,
+        "coffee": false,
+        "milk": false,
+        "flavor": false,
+        "powder": false,
+        "coldMedia": false,
+        "ice": false,
+        "door": false,
+        "container1": false,
+        "container2": false,
+        "container3": false,
+        "container4": false,
+        "containerMilk1": false,
+        "containerMilk2": false,
+        "containerFlavor1": false,
+        "containerFlavor2": false,
+        "containerFlavor3": false,
+        "containerFlavor4": false,
+        "containerFlavor5": false,
+        "containerFlavor6": false,
+        "containerColdMediaModule1Reservoir1": false,
+        "containerColdMediaModule1Reservoir2": false,
+        "containerColdMediaModule2Reservoir1": false,
+        "containerColdMediaModule2Reservoir2": false,
+        "containerColdMediaModule3Reservoir1": false,
+        "containerColdMediaModule3Reservoir2": false,
+        "containerColdMediaModule4Reservoir1": false,
+        "containerColdMediaModule4Reservoir2": false,
+        "containerWaterSupply": false,
+        "containerGreywater": false,
+        "containerCoffeeGround": false
+      },
+      "outletsRinsing": {
+        "steam": false,
+        "coffee": false,
+        "milk": false,
+        "coldMedia": false,
+        "media": false,
+        "instant": false
+      },
+      "activeErrors": [],
+      "cupDetection": {
+        "detectionState": "CupDetected",
+        "detectedCupSize": "Small",
+        "detectedOutletPosition": "PrimaryOutletMiddle"
+      }
+    },
+    "description": "当设备状态改变时接收通知",
+    "required": ["type", "status", "resourcesLocked", "outletsRinsing", "activeErrors"],
+    "enums": {
+      "status": ["EnergySavingMode", "Init", "Ready", "Busy", "NeedsMaintenance", "InServiceMenu"],
+      "detectionState": ["NoCupDetected", "CupDetected"],
+      "detectedCupSize": ["Small", "Medium", "Large", "Double"],
+      "detectedOutletPosition": ["PrimaryOutletMiddle", "PrimaryOutletLeft", "PrimaryOutletRight", "PrimaryHotWaterOutlet"]
+    }
+  },
+  "pong": {
+    "type": "Pong",
+    "heartbeat": "object",
+    "example": {
+      "type": "Pong",
+      "heartbeat": "some_hash"
+    },
+    "description": "服务端对ping的响应",
+    "required": ["type"]
+  },
+  "maintenanceEventGeneral": {
+    "timestamp": "string",
+    "type": "MaintenanceEventGeneral",
+    "maintenanceEventGeneralData": {
+      "kind": "string"
+    },
+    "example": {
+      "timestamp": "2018-03-09T17:00:00.000+02:00",
+      "type": "MaintenanceEventGeneral",
+      "maintenanceEventGeneralData": {
+        "kind": "Maintenance"
+      }
+    },
+    "description": "当一般维护事件发生时接收通知",
+    "required": ["timestamp", "type", "maintenanceEventGeneralData"],
+    "enums": {
+      "kind": ["Maintenance", "WaterFilter", "SetPressure", "EmptySystem", "CoolSystem"]
+    }
+  },
+  "transactionStatusChanged": {
+    "timestampCreated": "string",
+    "type": "TransactionStatusChanged",
+    "transactionId": "string",
+    "productId": "string",
+    "status": "string",
+    "originator": "string",
+    "scope": "string",
+    "example": {
+      "timestampCreated": "2018-03-09T17:00:00.000+02:00",
+      "type": "TransactionStatusChanged",
+      "transactionId": "f0b6d7d3-1fa6-4494-a327-218346735990",
+      "productId": "68db5460-84b3-4c4e-bc66-7170b1eba1be",
+      "status": "Success",
+      "originator": "Local",
+      "scope": "Normal"
+    },
+    "description": "当交易状态改变时接收通知",
+    "required": ["timestampCreated", "type", "transactionId", "productId", "status"],
+    "enums": {
+      "status": ["Created", "InProgress", "DeniedByRemote", "DeniedByUser", "AbortedByCoffeeMachine", "AbortedByUser", "AbortedByRemote", "Success"],
+      "originator": ["Local", "Remote"],
+      "scope": ["Normal", "Test"]
+    }
+  }
+}

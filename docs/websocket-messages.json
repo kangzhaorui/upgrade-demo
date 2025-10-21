@@ -1,0 +1,577 @@
+{
+  "info": {
+    "title": "Device Web Socket API Messages",
+    "version": "2.14.0",
+    "description": "WebSocket消息类型定义，包含咖啡机设备的所有请求和响应消息结构"
+  },
+  "messages": {
+    "publish": {
+      "ping": {
+        "summary": "客户端发送的心跳消息",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["Ping"],
+              "description": "消息类型"
+            },
+            "heartbeat": {
+              "type": "object",
+              "description": "可选的心跳消息",
+              "example": "some_hash"
+            }
+          },
+          "required": ["type"]
+        }
+      }
+    },
+    "subscribe": {
+      "bundlesChanged": {
+        "summary": "当bundle被添加/安装/撤回时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["BundlesChanged"],
+              "description": "消息类型"
+            },
+            "bundleIds": {
+              "type": "array",
+              "description": "当前待处理的bundle ID列表",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "description": "每个项目包含一个bundle ID",
+                "example": "69780bb6-30f2-4398-8177-bbf1340c9799"
+              },
+              "example": [
+                "69780bb6-30f2-4398-8177-bbf1340c9799",
+                "a19112fc-f146-46c5-b5d6-9a2546431d62"
+              ]
+            }
+          },
+          "required": ["type", "bundleIds"]
+        }
+      },
+      "bundleExportStatusChanged": {
+        "summary": "当bundle导出状态改变时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["BundleExportStatusChanged"]
+            },
+            "status": {
+              "type": "object",
+              "properties": {
+                "bundleId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "bundle的唯一标识符",
+                  "example": "69780bb6-30f2-4398-8177-bbf1340c9799"
+                },
+                "bundleExportStatus": {
+                  "type": "string",
+                  "description": "bundle导出状态",
+                  "enum": ["Exporting", "Downloading", "Success", "Failed", "Aborted"]
+                },
+                "digest": {
+                  "type": "string",
+                  "description": "OCI格式的摘要，用于计算包的完整性",
+                  "example": "md5:280279555f059d0b2f2c8ec18cb01087"
+                },
+                "size": {
+                  "type": "integer",
+                  "description": "bundle大小（字节）",
+                  "example": 2560
+                }
+              },
+              "required": ["bundleId", "bundleExportStatus"]
+            }
+          },
+          "required": ["type", "status"]
+        }
+      },
+      "eventOccurred": {
+        "summary": "当新事件(Exxx)发生时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["EventOccurred"],
+              "description": "消息类型"
+            },
+            "eventCode": {
+              "type": "string",
+              "description": "咖啡机上发生的事件代码",
+              "example": "E461"
+            }
+          },
+          "required": ["type", "eventCode"]
+        }
+      },
+      "packageUploadRequired": {
+        "summary": "当请求包上传时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["PackageUploadRequired"],
+              "description": "消息类型"
+            },
+            "package": {
+              "type": "object",
+              "properties": {
+                "packageId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "包的唯一标识符",
+                  "example": "adf9e980-69f2-47dc-b652-3c0b2e46f5d7"
+                },
+                "bundleId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "包所属bundle的唯一标识符",
+                  "example": "69780bb6-30f2-4398-8177-bbf1340c9799"
+                },
+                "packageType": {
+                  "type": "string",
+                  "description": "包类型标识符",
+                  "example": "fullConfig"
+                },
+                "packageVersion": {
+                  "type": "string",
+                  "description": "包版本",
+                  "example": "20.0.1"
+                },
+                "packageArchitecture": {
+                  "type": "string",
+                  "description": "包架构",
+                  "enum": ["any", "mmi4", "fly", "flyd2", "mach"],
+                  "example": "mmi4"
+                }
+              },
+              "required": ["packageId", "bundleId", "packageType", "packageVersion", "packageArchitecture"]
+            }
+          },
+          "required": ["type", "package"]
+        }
+      },
+      "pong": {
+        "summary": "服务端对ping的响应",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["Pong"],
+              "description": "消息类型"
+            },
+            "heartbeat": {
+              "type": "object",
+              "description": "可选的心跳消息，与ping事件中的heartbeat数据相同",
+              "example": "some_hash"
+            }
+          },
+          "required": ["type"]
+        }
+      },
+      "productDispensed": {
+        "summary": "当饮品被分发时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["ProductDispensed"],
+              "description": "消息类型"
+            },
+            "productId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "已分发产品的产品标识符",
+              "example": "68db5460-84b3-4c4e-bc66-7170b1eba1be"
+            },
+            "transactionId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "交易的唯一标识符",
+              "example": "f0b6d7d3-1fa6-4494-a327-218346735990"
+            },
+            "measurements": {
+              "type": "object",
+              "description": "测量数据",
+              "properties": {
+                "durationBrewingProcess": {
+                  "type": "number",
+                  "description": "冲泡过程持续时间（秒）"
+                },
+                "durationDispense": {
+                  "type": "number",
+                  "description": "生产周期的总分发时间（秒）"
+                },
+                "temperatureCoffeeWater": {
+                  "type": "number",
+                  "description": "咖啡温度"
+                },
+                "temperatureSteam": {
+                  "type": "number",
+                  "description": "蒸汽温度"
+                },
+                "temperatureHotWater": {
+                  "type": "number",
+                  "description": "热水温度"
+                },
+                "temperatureThermoblock": {
+                  "type": "number",
+                  "description": "热块温度"
+                },
+                "temperatureMilk1": {
+                  "type": "number",
+                  "description": "牛奶温度（容器1）"
+                },
+                "temperatureMilk2": {
+                  "type": "number",
+                  "description": "牛奶温度（容器2）"
+                },
+                "temperatureCoolingUnit": {
+                  "type": "number",
+                  "description": "冷却装置温度"
+                }
+              }
+            }
+          },
+          "required": ["type", "productId", "transactionId", "measurements"]
+        }
+      },
+      "productNotDispensed": {
+        "summary": "当产品分发开始但无法成功完成时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["ProductNotDispensed"],
+              "description": "消息类型"
+            },
+            "productId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "无法分发的产品标识符",
+              "example": "68db5460-84b3-4c4e-bc66-7170b1eba1be"
+            },
+            "transactionId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "交易的唯一标识符",
+              "example": "f0b6d7d3-1fa6-4494-a327-218346735990"
+            }
+          },
+          "required": ["type", "productId", "transactionId"]
+        }
+      },
+      "statusChanged": {
+        "summary": "当设备状态改变时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["StatusChanged"],
+              "description": "消息类型"
+            },
+            "status": {
+              "type": "string",
+              "enum": ["EnergySavingMode", "Init", "Ready", "Busy", "NeedsMaintenance", "InServiceMenu"],
+              "description": "设备状态",
+              "example": "NeedsMaintenance"
+            },
+            "resourceState": {
+              "type": "object",
+              "description": "资源状态信息"
+            },
+            "resourcesLocked": {
+              "type": "object",
+              "description": "已弃用，请使用resourceState信息",
+              "properties": {
+                "steam": {
+                  "type": "boolean",
+                  "description": "蒸汽是否锁定"
+                },
+                "water": {
+                  "type": "boolean",
+                  "description": "水是否锁定"
+                },
+                "coffee": {
+                  "type": "boolean",
+                  "description": "咖啡是否锁定"
+                },
+                "milk": {
+                  "type": "boolean",
+                  "description": "牛奶是否锁定"
+                }
+              }
+            },
+            "outletsRinsing": {
+              "type": "object",
+              "description": "显示当前冲洗状态",
+              "properties": {
+                "steam": {
+                  "type": "boolean",
+                  "description": "蒸汽管是否在清洗"
+                },
+                "coffee": {
+                  "type": "boolean",
+                  "description": "咖啡是否在冲洗"
+                },
+                "milk": {
+                  "type": "boolean",
+                  "description": "牛奶是否在冲洗"
+                }
+              }
+            },
+            "activeErrors": {
+              "type": "array",
+              "description": "显示当前活动的错误代码",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "cupDetection": {
+              "type": "object",
+              "description": "杯子检测信息",
+              "properties": {
+                "detectionState": {
+                  "type": "string",
+                  "enum": ["NoCupDetected", "CupDetected"],
+                  "description": "杯子检测状态",
+                  "example": "CupDetected"
+                },
+                "detectedCupSize": {
+                  "type": "string",
+                  "enum": ["Small", "Medium", "Large", "Double"],
+                  "description": "检测到的杯子大小",
+                  "example": "Small"
+                },
+                "detectedOutletPosition": {
+                  "type": "string",
+                  "enum": ["PrimaryOutletMiddle", "PrimaryOutletLeft", "PrimaryOutletRight", "PrimaryHotWaterOutlet"],
+                  "description": "检测到杯子的出口位置",
+                  "example": "PrimaryOutletMiddle"
+                }
+              },
+              "required": ["detectionState"]
+            }
+          },
+          "required": ["type", "status", "resourcesLocked", "outletsRinsing", "activeErrors"]
+        }
+      },
+      "transactionStatusChanged": {
+        "summary": "当交易状态改变时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "timestampCreated": {
+              "type": "string",
+              "format": "date-time",
+              "description": "交易开始的日期时间，ISO 8601格式",
+              "example": "2018-03-09T17:00:00.000+02:00"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["TransactionStatusChanged"],
+              "description": "消息类型"
+            },
+            "transactionId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "交易的唯一标识符",
+              "example": "f0b6d7d3-1fa6-4494-a327-218346735990"
+            },
+            "productId": {
+              "type": "string",
+              "format": "uuid",
+              "description": "选定产品的产品标识符",
+              "example": "68db5460-84b3-4c4e-bc66-7170b1eba1be"
+            },
+            "status": {
+              "type": "string",
+              "enum": ["Created", "InProgress", "DeniedByRemote", "DeniedByUser", "AbortedByCoffeeMachine", "AbortedByUser", "AbortedByRemote", "Success"],
+              "description": "特定交易的状态",
+              "example": "Success"
+            },
+            "originator": {
+              "type": "string",
+              "enum": ["Local", "Remote"],
+              "description": "交易的发起者",
+              "example": "Local"
+            },
+            "scope": {
+              "type": "string",
+              "enum": ["Normal", "Test"],
+              "description": "交易的范围",
+              "example": "Normal"
+            }
+          },
+          "required": ["timestampCreated", "type", "transactionId", "productId", "status"]
+        }
+      },
+      "maintenanceEventGeneral": {
+        "summary": "当一般维护事件发生时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "timestamp": {
+              "type": "string",
+              "format": "date-time",
+              "description": "事件发生的日期时间，ISO 8601格式",
+              "example": "2018-03-09T17:00:00.000+02:00"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["MaintenanceEventGeneral"],
+              "description": "消息类型"
+            },
+            "maintenanceEventGeneralData": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["Maintenance", "WaterFilter", "SetPressure", "EmptySystem", "CoolSystem"],
+                  "example": "Maintenance"
+                }
+              },
+              "required": ["kind"]
+            }
+          },
+          "required": ["timestamp", "type", "maintenanceEventGeneralData"]
+        }
+      },
+      "maintenanceEventCalibration": {
+        "summary": "当校准维护事件发生时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "timestamp": {
+              "type": "string",
+              "format": "date-time",
+              "description": "事件发生的日期时间，ISO 8601格式",
+              "example": "2018-03-09T17:00:00.000+02:00"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["MaintenanceEventCalibration"],
+              "description": "消息类型"
+            },
+            "maintenanceEventCalibrationData": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["GrinderPos1Amount", "GrinderPos2Amount", "GrinderPos3Amount", "InstantPos3Amount", "InstantPos4Amount", "FlavorPos1Amount", "FlavorPos2Amount", "FlavorPos3Amount", "FlavorPos4Amount", "FlavorPos5Amount", "FlavorPos6Amount", "CleanWaterForMilk"],
+                  "example": "GrinderPos1Amount"
+                },
+                "value": {
+                  "type": "number",
+                  "format": "double",
+                  "example": 1234
+                },
+                "unit": {
+                  "type": "string",
+                  "example": "ml"
+                }
+              },
+              "required": ["kind", "value", "unit"]
+            }
+          },
+          "required": ["timestamp", "type", "maintenanceEventCalibrationData"]
+        }
+      },
+      "maintenanceEventReset": {
+        "summary": "当重置维护事件发生时接收通知",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "timestamp": {
+              "type": "string",
+              "format": "date-time",
+              "description": "事件发生的日期时间，ISO 8601格式",
+              "example": "2018-03-09T17:00:00.000+02:00"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["MaintenanceEventReset"],
+              "description": "消息类型"
+            },
+            "maintenanceEventResetData": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["resetVarData", "resetFixData", "resetProductCatalog", "resetProductCounter", "resetProductLog", "resetErrorLog", "resetMachineCounter", "resetCustomImages", "resetMmk", "resetFpc", "resetUiConfig", "resetPop", "resetLicense"]
+              }
+            }
+          },
+          "required": ["timestamp", "type", "maintenanceEventResetData"]
+        }
+      }
+    }
+  },
+  "schemas": {
+    "ResourceState": {
+      "description": "资源状态显示设备上资源的当前可用性",
+      "type": "object",
+      "properties": {
+        "grinderPos1": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "grinderPos2": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "grinderPos3": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "insertionFlap": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "instantPos3": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "instantPos4": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "milkPos1": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "milkPos2": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "containerWaterSupply": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "containerWastewater": {
+          "$ref": "#/schemas/ResourceStateValue"
+        },
+        "containerCoffeeGrounds": {
+          "$ref": "#/schemas/ResourceStateValue"
+        }
+      }
+    },
+    "ResourceStateValue": {
+      "description": "处理请求时资源的状态",
+      "type": "string",
+      "enum": ["Available", "AlmostOut", "TemperatureOutOfRange", "Unavailable", "NotUsed"],
+      "enumDescriptions": {
+        "Available": "资源可用",
+        "AlmostOut": "资源或空间即将用完，请补充资源或清空废料容器",
+        "TemperatureOutOfRange": "资源温度超出正常范围",
+        "Unavailable": "资源用完或废料容器已满/已移除",
+        "NotUsed": "资源当前未使用但仍在设备上配置"
+      }
+    }
+  }
+}

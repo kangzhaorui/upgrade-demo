@@ -1,0 +1,140 @@
+{
+  "format": "reqdemo-top-level",
+  "description": "从 async-api-device-local.yaml 的各消息 payload 解析出顶层 JSON 结构，并统一按 reqdemo.json 的扁平化格式：所有字段直接位于顶层（不再嵌套 payload），以 type 区分消息类型。",
+  "definitions": {
+    "ResourceStateValue": [
+      "Available",
+      "AlmostOut",
+      "TemperatureOutOfRange",
+      "Unavailable",
+      "NotUsed"
+    ]
+  },
+  "structures": {
+    "StatusChanged": {
+      "type": "object",
+      "required": ["type", "status"],
+      "properties": {
+        "type": "string: 'StatusChanged'",
+        "status": "string",
+        "activeErrors": "number[]",
+        "outletsRinsing": {
+          "coffee": "boolean",
+          "coldMedia": "boolean",
+          "instant": "boolean",
+          "media": "boolean",
+          "milk": "boolean",
+          "steam": "boolean"
+        },
+        "resourceState": {
+          "containerCoffeeGrounds": "ResourceStateValue",
+          "grinderPos1": "ResourceStateValue",
+          "grinderPos2": "ResourceStateValue",
+          "insertionFlap": "ResourceStateValue"
+        },
+        "resourcesLocked": {
+          "coffee": "boolean",
+          "steam": "boolean",
+          "water": "boolean",
+          "coldMedia": "boolean",
+          "powder": "boolean",
+          "milk": "boolean",
+          "ice": "boolean",
+          "door": "boolean",
+          "container1": "boolean",
+          "container2": "boolean",
+          "container3": "boolean",
+          "container4": "boolean",
+          "containerMilk1": "boolean",
+          "containerMilk2": "boolean",
+          "containerFlavor1": "boolean",
+          "containerFlavor2": "boolean",
+          "containerFlavor3": "boolean",
+          "containerFlavor4": "boolean",
+          "containerFlavor5": "boolean",
+          "containerFlavor6": "boolean",
+          "containerColdMediaModule1Reservoir1": "boolean",
+          "containerColdMediaModule1Reservoir2": "boolean",
+          "containerColdMediaModule2Reservoir1": "boolean",
+          "containerColdMediaModule2Reservoir2": "boolean",
+          "containerColdMediaModule3Reservoir1": "boolean",
+          "containerColdMediaModule3Reservoir2": "boolean",
+          "containerColdMediaModule4Reservoir1": "boolean",
+          "containerColdMediaModule4Reservoir2": "boolean",
+          "containerWaterSupply": "boolean",
+          "containerGreywater": "boolean",
+          "containerCoffeeGround": "boolean"
+        }
+      }
+    },
+    "TransactionStatusChanged": {
+      "type": "object",
+      "required": ["type", "transactionId", "status"],
+      "properties": {
+        "type": "string: 'TransactionStatusChanged'",
+        "timestampCreated": "string (ISO-8601)",
+        "transactionId": "string",
+        "productId": "string",
+        "status": "string",
+        "originator": "string",
+        "scope": "string"
+      }
+    },
+    "MaintenanceEventGeneral": {
+      "type": "object",
+      "required": ["type", "timestamp", "maintenanceEventGeneralData"],
+      "properties": {
+        "type": "string: 'MaintenanceEventGeneral'",
+        "timestamp": "string (ISO-8601)",
+        "maintenanceEventGeneralData": "string[]"
+      }
+    }
+  },
+  "examples": {
+    "StatusChanged": {
+      "activeErrors": [606, 604, 608],
+      "outletsRinsing": {
+        "coffee": false,
+        "coldMedia": false,
+        "instant": false,
+        "media": false,
+        "milk": false,
+        "steam": false
+      },
+      "resourceState": {
+        "containerCoffeeGrounds": "AlmostOut",
+        "grinderPos1": "Unavailable",
+        "grinderPos2": "Unavailable",
+        "insertionFlap": "Available"
+      },
+      "resourcesLocked": {
+        "coffee": false,
+        "container1": true,
+        "container2": true,
+        "containerCoffeeGround": false,
+        "door": false,
+        "steam": false,
+        "water": false
+      },
+      "status": "Ready",
+      "type": "StatusChanged"
+    },
+    "TransactionStatusChanged": {
+      "type": "TransactionStatusChanged",
+      "timestampCreated": "2024-01-01T12:00:00Z",
+      "transactionId": "abc123",
+      "productId": "prod-001",
+      "status": "Started",
+      "originator": "Local",
+      "scope": "Purchase"
+    },
+    "MaintenanceEventGeneral": {
+      "type": "MaintenanceEventGeneral",
+      "timestamp": "2024-01-01T12:00:00Z",
+      "maintenanceEventGeneralData": [
+        "Maintenance",
+        "WaterFilter"
+      ]
+    }
+  }
+}

@@ -1,0 +1,862 @@
+asyncapi: 2.0.0
+info:
+  title: Device Web Socket API
+  version: 2.14.0
+  description: >-
+    This Web Socket API can be used to receive real-time notifications about
+    coffee machines.
+servers:
+  local:
+    url: device-url
+    description: 'Once the socket is open, you receive events of the connected device.'
+    protocol: wss
+    variables:
+      port:
+        description: The device provides an encrypted websocket connection on port 444.
+        default: '444'
+id: 'urn:cloud.websocket.api'
+channels:
+  all:
+    publish:
+      message:
+        oneOf:
+          - $ref: '#/components/messages/ping'
+    subscribe:
+      message:
+        oneOf:
+          - $ref: '#/components/messages/bundlesChanged'
+          - $ref: '#/components/messages/bundleExportStatusChanged'
+          - $ref: '#/components/messages/eventOccurred'
+          - $ref: '#/components/messages/packageUploadRequired'
+          - $ref: '#/components/messages/pong'
+          - $ref: '#/components/messages/productDispensed'
+          - $ref: '#/components/messages/productNotDispensed'
+          - $ref: '#/components/messages/statusChanged'
+          - $ref: '#/components/messages/transactionStatusChanged'
+          - $ref: '#/components/messages/maintenanceEventGeneral'
+          - $ref: '#/components/messages/maintenanceEventCalibration'
+          - $ref: '#/components/messages/maintenanceEventReset'
+components:
+  messages:
+    bundlesChanged:
+      summary: Receive notifications when a bundle has been added/installed/withdrawn.
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - BundlesChanged
+          bundleIds:
+            type: array
+            description: The list of the currently pending bundle IDs.
+            items:
+              type: string
+              format: uuid
+              description: Each item contains a bundle ID.
+              example: 69780bb6-30f2-4398-8177-bbf1340c9799
+            example:
+              - 69780bb6-30f2-4398-8177-bbf1340c9799
+              - a19112fc-f146-46c5-b5d6-9a2546431d62
+        required:
+          - type
+          - bundleIds
+    bundleExportStatusChanged:
+      summary: Receive notifications when the bundle export status changes.
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            enum:
+              - BundleExportStatusChanged
+          status:
+            type: object
+            properties:
+              bundleId:
+                type: string
+                format: uuid
+                description: The unique identifier of the bundle.
+                example: 69780bb6-30f2-4398-8177-bbf1340c9799
+              bundleExportStatus:
+                type: string
+                description: The bundle export status.
+                enum:
+                  - Exporting
+                  - Downloading
+                  - Success
+                  - Failed
+                  - Aborted
+              digest:
+                type: string
+                description: >-
+                  The digest field contain a digest, in OCI format, to be used
+                  to compute the integrity of the package. The value of the
+                  digest property is a string consisting of an algorithm portion
+                  and an encoded portion. The algorithm specifies the
+                  cryptographic hash function and encoding used for the digest;
+                  the encoded portion contains the encoded result of the hash
+                  function.
+                                      
+                  Available only if _bundleExportStatus_ is `Downloading`.
+                example: 'md5:280279555f059d0b2f2c8ec18cb01087'
+              size:
+                type: integer
+                description: >-
+                  The bundle size in bytes. Available only if
+                  _bundleExportStatus_ is `Downloading`.
+                example: 2560
+            required:
+              - bundleId
+              - bundleExportStatus
+        required:
+          - type
+          - status
+    eventOccurred:
+      summary: Receive notifications when a new event (Exxx) has occurred.
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - EventOccurred
+          eventCode:
+            type: string
+            description: The event code that occurred on the coffee machine.
+            example: E461
+        required:
+          - type
+          - eventCode
+    packageUploadRequired:
+      summary: Receive notifications when a package upload has been requested.
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - PackageUploadRequired
+          package:
+            type: object
+            properties:
+              packageId:
+                type: string
+                format: uuid
+                description: A unique identifier of the package.
+                example: adf9e980-69f2-47dc-b652-3c0b2e46f5d7
+              bundleId:
+                type: string
+                format: uuid
+                description: A unique identifier of the bundle the package belongs to.
+                example: 69780bb6-30f2-4398-8177-bbf1340c9799
+              packageType:
+                type: string
+                description: The package type identifier.
+                example: fullConfig
+              packageVersion:
+                type: string
+                description: The package version.
+                example: 20.0.1
+              packageArchitecture:
+                type: string
+                description: The package architecture (mmi4/fly/flyd2/mach/any).
+                enum:
+                  - any
+                  - mmi4
+                  - fly
+                  - flyd2
+                  - mach
+                example: mmi4
+            required:
+              - packageId
+              - bundleId
+              - packageType
+              - packageVersion
+              - packageArchitecture
+        required:
+          - type
+          - package
+    ping:
+      summary: Ping command (sent by client peer).
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - Ping
+          heartbeat:
+            type: object
+            description: The optional heartbeat message.
+            example: some_hash
+        required:
+          - type
+    pong:
+      summary: 'Pong event, answer on ping. Sent by server peer.'
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - Pong
+          heartbeat:
+            type: object
+            description: >-
+              The optional heartbeat message. Identical data as found in the
+              message body (heartbeat) of the ping event being replied to.
+            example: some_hash
+        required:
+          - type
+    productDispensed:
+      summary: Receive notifications when a beverage has been dispensed.
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - ProductDispensed
+          productId:
+            type: string
+            format: uuid
+            description: >-
+              The product identifier of the product that has been dispensed
+              (corresponds to fpc identifier).
+            example: 68db5460-84b3-4c4e-bc66-7170b1eba1be
+          transactionId:
+            type: string
+            format: uuid
+            description: The unique identifier of the transaction.
+            example: f0b6d7d3-1fa6-4494-a327-218346735990
+          measurements:
+            type: object
+            properties:
+              durationBrewingProcess:
+                type: number
+                description: 'The duration of the brewing process in seconds, if available.'
+              durationDispense:
+                type: number
+                description: >-
+                  Total dispense time of production cycle in seconds, if
+                  available.
+              temperatureCoffeeWater:
+                type: number
+                description: 'The coffee temperature, if available.'
+              temperatureSteam:
+                type: number
+                description: 'The steam temperature, if available.'
+              temperatureHotWater:
+                type: number
+                description: 'The hot water temperature, if available.'
+              temperatureThermoblock:
+                type: number
+                description: 'The thermoblock temperature, if available.'
+              temperatureMilk1:
+                type: number
+                description: 'The milk temperature (container 1), if available.'
+              temperatureMilk2:
+                type: number
+                description: 'The milk temperature (container 2), if available.'
+              temperatureCoolingUnit:
+                type: number
+                description: The temperature of the cooling unit, if available.
+              temperatureColdMediaMod1PosA:
+                type: number
+                description: The temperature of cold media from module 1 position A, if available.
+              temperatureColdMediaMod1PosB:
+                type: number
+                description: The temperature of cold media from module 1 position B, if available.
+              temperatureColdMediaMod2PosA:
+                type: number
+                description: The temperature of cold media from module 2 position A, if available.
+              temperatureColdMediaMod2PosB:
+                type: number
+                description: The temperature of cold media from module 2 position B, if available.
+              temperatureColdMediaMod3PosA:
+                type: number
+                description: The temperature of cold media from module 3 position A, if available.
+              temperatureColdMediaMod3PosB:
+                type: number
+                description: The temperature of cold media from module 3 position B, if available.
+              temperatureColdMediaMod4PosA:
+                type: number
+                description: The temperature of cold media from module 4 position A, if available.
+              temperatureColdMediaMod4PosB:
+                type: number
+                description: The temperature of cold media from module 4 position B, if available.
+              temperatureMediaMod1PosA:
+                type: number
+                description: The temperature of media from module 1 position A, if available.
+              temperatureMediaMod1PosB:
+                type: number
+                description: The temperature of media from module 1 position B, if available.
+              temperatureMediaMod2PosA:
+                type: number
+                description: The temperature of media from module 2 position A, if available.
+              temperatureMediaMod2PosB:
+                type: number
+                description: The temperature of media from module 2 position B, if available.
+              temperatureMediaMod3PosA:
+                type: number
+                description: The temperature of media from module 3 position A, if available.
+              temperatureMediaMod3PosB:
+                type: number
+                description: The temperature of media from module 3 position B, if available.
+              temperatureMediaMod4PosA:
+                type: number
+                description: The temperature of media from module 4 position A, if available.
+              temperatureMediaMod4PosB:
+                type: number
+                description: The temperature of media from module 4 position B, if available.
+        required:
+          - type
+          - productId
+          - transactionId
+          - measurements
+    productNotDispensed:
+      summary: >-
+        Receive notifications when a product dispense was started but could not
+        be finished successfully.
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - ProductNotDispensed
+          productId:
+            type: string
+            format: uuid
+            description: >-
+              The product identifier of the product that could not be dispensed
+              (corresponds to fpc identifier).
+            example: 68db5460-84b3-4c4e-bc66-7170b1eba1be
+          transactionId:
+            type: string
+            format: uuid
+            description: The unique identifier of the transaction.
+            example: f0b6d7d3-1fa6-4494-a327-218346735990
+        required:
+          - type
+          - productId
+          - transactionId
+    statusChanged:
+      summary: Receive notifications when the device status has changed.
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - StatusChanged
+          status:
+            type: string
+            enum:
+              - EnergySavingMode
+              - Init
+              - Ready
+              - Busy
+              - NeedsMaintenance
+              - InServiceMenu
+            description: >-
+              The status of the device at the time the request was processed.
+              * `EnergySavingMode` - The device is currently in energy saving mode.
+              * `Init` - The device is currently initializing.
+              * `Ready` - All installed resources are available.
+              * `Busy` - The device is currently busy with another product dispense (transaction in progress).
+              * `NeedsMaintenance` - The device needs maintenance (typically at least one error is active), please follow the messages and instructions on the device screen. No products can be dispensed in this state.
+              * `InServiceMenu` - The service menu is currently active.              
+            example: NeedsMaintenance
+          resourceState:
+            $ref: '#/components/schemas/ResourceState'
+          resourcesLocked:
+            description: >-
+              DEPRECATED. Please use the resourceState information instead. 
+            type: object
+            properties:
+              steam:
+                type: boolean
+                description: 'true, if steam is locked.'
+              water:
+                type: boolean
+                description: 'true, if water is locked.'
+              coffee:
+                type: boolean
+                description: 'true, if coffee is locked.'
+              milk:
+                type: boolean
+                description: 'true, if milk is locked.'
+              flavor:
+                type: boolean
+                description: 'true, if flavor is locked.'
+              powder:
+                type: boolean
+                description: 'true, if powder is locked.'
+              coldMedia:
+                type: boolean
+                description: 'true, if cold media is locked.'
+              ice:
+                type: boolean
+                description: 'true, if ice is locked.' 
+              door:
+                type: boolean
+                description: 'true, if all resources are locked due to an open door.'
+              container1:
+                type: boolean
+                description: 'true, if resource from container 1 is locked.'
+              container2:
+                type: boolean
+                description: 'true, if resource from container 2 is locked.'
+              container3:
+                type: boolean
+                description: 'true, if resource from container 3 is locked.'
+              container4:
+                type: boolean
+                description: 'true, if resource from container 4 is locked.'
+              containerMilk1:
+                type: boolean
+                description: 'true, if milk from container 1 is locked.'
+              containerMilk2:
+                type: boolean
+                description: 'true, if milk from container 2 is locked.'
+              containerFlavor1:
+                type: boolean
+                description: 'true, if flavor from container 1 is locked.'
+              containerFlavor2:
+                type: boolean
+                description: 'true, if flavor from container 2 is locked.'
+              containerFlavor3:
+                type: boolean
+                description: 'true, if flavor from container 3 is locked.'
+              containerFlavor4:
+                type: boolean
+                description: 'true, if flavor from container 4 is locked.'
+              containerFlavor5:
+                type: boolean
+                description: 'true, if flavor from container 5 is locked.'
+              containerFlavor6:
+                type: boolean
+                description: 'true, if flavor from container 6 is locked.'
+              containerColdMediaModule1Reservoir1:
+                type: boolean
+                description: 'true, if cold media from module 1 reservoir 1 is locked.'
+              containerColdMediaModule1Reservoir2:
+                type: boolean
+                description: 'true, if cold media from module 1 reservoir 2 is locked.'
+              containerColdMediaModule2Reservoir1:
+                type: boolean
+                description: 'true, if cold media from module 2 reservoir 1 is locked.'
+              containerColdMediaModule2Reservoir2:
+                type: boolean
+                description: 'true, if cold media from module 2 reservoir 2 is locked.'
+              containerColdMediaModule3Reservoir1:
+                type: boolean
+                description: 'true, if cold media from module 3 reservoir 1 is locked.'
+              containerColdMediaModule3Reservoir2:
+                type: boolean
+                description: 'true, if cold media from module 3 reservoir 2 is locked.'
+              containerColdMediaModule4Reservoir1:
+                type: boolean
+                description: 'true, if cold media from module 4 reservoir 1 is locked.'
+              containerColdMediaModule4Reservoir2:
+                type: boolean
+                description: 'true, if cold media from module 4 reservoir 2 is locked.'
+              containerWaterSupply:
+                type: boolean
+                description: 'true, if water supply is empty.'
+              containerGreywater:
+                type: boolean
+                description: 'true, if external greywater tank is full.'
+              containerCoffeeGround:
+                type: boolean
+                description: 'true, if coffee ground container is full.'
+          outletsRinsing:
+            type: object
+            description: Shows the current rinsing state.
+            properties:
+              steam:
+                type: boolean
+                description: 'true, if steamwand is “purging”.'
+              coffee:
+                type: boolean
+                description: 'true, if coffee is rinsing.'
+              milk:
+                type: boolean
+                description: 'true, if milk is rinsing.'
+              coldMedia:
+                type: boolean
+                description: 'true, if cold media is rinsing.'
+              media:
+                type: boolean
+                description: 'true, if media is rinsing.'
+              instant:
+                type: boolean
+                description: 'true, if instant is rinsing.'
+          activeErrors:
+            description: 'Shows the currently active error codes.'
+            type: array
+            items:
+              type: integer
+          cupDetection:
+            type: object
+            description: Information regarding the camera or sensor based detection. Available only if cup detection is activated.
+            properties:
+              detectionState:
+                type: string
+                description: >-
+                  The cup detection state
+      
+                  * `NoCupDetected` - cup detection is active, but no cup has been detected
+      
+                  * `CupDetected` - a cup has been detected
+                enum:
+                  - NoCupDetected
+                  - CupDetected
+                example: CupDetected
+              detectedCupSize:
+                type: string
+                description: Shows the detected cup size, if the detected cup matches the configured cup sizes
+                enum:
+                  - Small
+                  - Medium
+                  - Large
+                  - Double                  
+                  - CustomCup1
+                  - CustomCup2
+                  - CustomCup3
+                  - CustomCup4
+                  - CustomCup5
+                  - CustomCup6
+                  - CustomCup7
+                  - CustomCup8
+                  - CustomCup9
+                  - CustomCup10
+                  - CustomCup11
+                  - CustomCup12
+                example: Small
+              detectedOutletPosition:
+                type: string
+                description: Shows the outlet where the cup was detected. In case of detection with sensor, only PrimaryOutletMiddle. PrimaryOutletLeft and PrimaryOutletRight are deprecated and no longer in use.
+                enum:
+                  - PrimaryOutletMiddle
+                  - PrimaryOutletLeft
+                  - PrimaryOutletRight
+                  - PrimaryHotWaterOutlet
+                example: PrimaryOutletMiddle
+            required: 
+              - detectionState
+        required:
+          - type
+          - status
+          - resourcesLocked
+          - outletsRinsing
+          - activeErrors
+    transactionStatusChanged:
+      summary: Receive notifications when a transaction's status changed.
+      payload:
+        type: object
+        properties:
+          timestampCreated:
+            type: string
+            format: date-time
+            description: The date time when the transaction started. Format according ISO 8601.
+            example: '2018-03-09T17:00:00.000+02:00'
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - TransactionStatusChanged
+          transactionId:
+            type: string
+            format: uuid
+            description: The unique identifier of the transaction.
+            example: f0b6d7d3-1fa6-4494-a327-218346735990
+          productId:
+            type: string
+            format: uuid
+            description: >-
+              The product identifier of the selected product (corresponds to fpc
+              identifier).
+            example: 68db5460-84b3-4c4e-bc66-7170b1eba1be
+          status:
+            type: string
+            enum:
+              - Created
+              - InProgress
+              - DeniedByRemote
+              - DeniedByUser
+              - AbortedByCoffeeMachine
+              - AbortedByUser
+              - AbortedByRemote
+              - Success
+            description: >-
+              The status of the particular transaction.
+              
+              * `Created` - Transaction created. This happens after a product is selected.
+              
+              * `InProgress` - Transaction is in progress.
+              
+              * `AbortedByCoffeeMachine` - The product dispense clearance has been
+              aborted by the coffee machine (e.g. due to resource outage).
+              
+              * `AbortedByUser` - The product dispense clearance has been aborted by
+              the user.
+              * `AbortedByRemote` - The product dispense clearance has been aborted by
+              the remote system (remote transaction abort).
+              
+              * `DeniedByUser` - The product dispense clearance has been denied by
+              the user or the user confirmation has timed out.
+              
+              * `DeniedByRemote` - The product dispense clearance has been denied by
+              the remote system (remote transaction deny).
+              
+              * `Success` - The transaction has finished successfully.
+            example: Success
+          originator:
+            type: string
+            enum:
+              - Local
+              - Remote
+            description: >-
+              The originator of the particular transaction
+              * `Local` - transaction created localy
+              * `Remote` - transaction created remotely
+            example: Local
+          scope:
+            type: string
+            enum:
+              - Normal
+              - Test
+            description: >-
+              The scope of the particular transaction
+              * `Normal` - a regular production transaction
+              * `Test` - a test production transaction
+            example: Normal
+        required:
+          - timestampCreated
+          - type
+          - transactionId
+          - productId
+          - status
+    maintenanceEventGeneral:
+      summary: Receive notification when a general maintenance event occurred.
+      payload:
+        type: object
+        properties:
+          timestamp:
+            type: string
+            format: date-time   
+            description: The date time when the event occurred. Format according ISO 8601.
+            example: '2018-03-09T17:00:00.000+02:00'
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - MaintenanceEventGeneral
+          maintenanceEventGeneralData:
+            type: object
+            properties:
+              kind:
+                type: string
+                example: Maintenance
+                enum:
+                  - Maintenance
+                  - WaterFilter
+                  - SetPressure
+                  - EmptySystem
+                  - CoolSystem
+   
+            required:
+              - kind
+        required:
+          - timestamp
+          - type
+          - maintenanceEventGeneralData
+    maintenanceEventCalibration:
+      summary: Receive notification when a calibration maintenance event occurred.
+      payload:
+        type: object
+        properties:
+          timestamp:
+            type: string
+            format: date-time   
+            description: The date time when the event occurred. Format according ISO 8601.
+            example: '2018-03-09T17:00:00.000+02:00'
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - MaintenanceEventCalibration
+          maintenanceEventCalibrationData:
+            type: object
+            properties:
+              kind:
+                type: string
+                example: GrinderPos1Amount
+                enum:
+                  - GrinderPos1Amount
+                  - GrinderPos2Amount
+                  - GrinderPos3Amount
+                  - InstantPos3Amount
+                  - InstantPos4Amount
+                  - FlavorPos1Amount
+                  - FlavorPos2Amount
+                  - FlavorPos3Amount
+                  - FlavorPos4Amount
+                  - FlavorPos5Amount
+                  - FlavorPos6Amount
+                  - CleanWaterForMilk
+ 
+              value:
+                type: number
+                format: double
+                example: 1234
+              unit:
+                type: string
+                example: ml
+            required:
+              - kind
+              - value
+              - unit
+        required:
+          - timestamp
+          - type
+          - maintenanceEventCalibrationData
+    maintenanceEventReset:
+      summary: Receive notification when a reset maintenance event occurred.
+      payload:
+        type: object
+        properties:
+          timestamp:
+            type: string
+            format: date-time   
+            description: The date time when the event occurred. Format according ISO 8601.
+            example: '2018-03-09T17:00:00.000+02:00'
+          type:
+            type: string
+            description: The type of the message.
+            enum:
+              - MaintenanceEventReset
+          maintenanceEventResetData:
+            type: array
+            items:
+              type: string
+              enum:
+                - resetVarData
+                - resetFixData
+                - resetProductCatalog
+                - resetProductCounter
+                - resetProductLog
+                - resetErrorLog
+                - resetMachineCounter
+                - resetCustomImages
+                - resetMmk
+                - resetFpc
+                - resetUiConfig
+                - resetPop
+                - resetLicense
+        required:
+          - timestamp
+          - type
+          - maintenanceEventResetData
+  schemas: 
+    ResourceState:
+      description: >-
+        The resource state shows the current availability of resources on the device.
+      type: object
+      properties:
+        grinderPos1:
+          $ref: '#/components/schemas/ResourceStateValue'
+        grinderPos2:
+          $ref: '#/components/schemas/ResourceStateValue'
+        grinderPos3:
+          $ref: '#/components/schemas/ResourceStateValue'
+        insertionFlap:
+          $ref: '#/components/schemas/ResourceStateValue'
+        instantPos3:
+          $ref: '#/components/schemas/ResourceStateValue'
+        instantPos4:
+          $ref: '#/components/schemas/ResourceStateValue'
+        milkPos1: 
+          $ref: '#/components/schemas/ResourceStateValue'
+        milkPos2: 
+          $ref: '#/components/schemas/ResourceStateValue'
+        flavorPos1:
+          $ref: '#/components/schemas/ResourceStateValue'
+        flavorPos2:
+          $ref: '#/components/schemas/ResourceStateValue'
+        flavorPos3:
+          $ref: '#/components/schemas/ResourceStateValue'
+        flavorPos4:
+          $ref: '#/components/schemas/ResourceStateValue'
+        flavorPos5:
+          $ref: '#/components/schemas/ResourceStateValue'
+        flavorPos6:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod1PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod1PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod2PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod2PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod3PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod3PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod4PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        coldMediaMod4PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod1PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod1PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod2PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod2PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod3PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod3PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod4PosA:
+          $ref: '#/components/schemas/ResourceStateValue'
+        mediaMod4PosB:
+          $ref: '#/components/schemas/ResourceStateValue'
+        iceMaker:
+          $ref: '#/components/schemas/ResourceStateValue'
+        containerWaterSupply:
+          $ref: '#/components/schemas/ResourceStateValue'
+        containerWastewater:
+          $ref: '#/components/schemas/ResourceStateValue'
+        containerCoffeeGrounds:
+          $ref: '#/components/schemas/ResourceStateValue'
+    ResourceStateValue:
+      description: >-
+        The state of the resource the time the request was processed.
+        * `Available` - The resource is available.
+        * `AlmostOut` - The resource or space will run out soon. Please refill the resource or empty the waste container.
+        * `TemperatureOutOfRange` - The resource temperature is ouf of normal range.
+        * `Unavailable` - The resource ran out or the waste container is full/removed.
+      
+        * `NotUsed` - The resource is currently not in used but still configured on the device.
+      type: string
+      enum:
+        - Available
+        - AlmostOut
+        - TemperatureOutOfRange
+        - Unavailable
+        - NotUsed
+
