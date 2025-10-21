@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, dialog, Tray } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const WebSocket = require('ws');
@@ -11,6 +11,7 @@ const apiConfig = require(path.join(__dirname, 'config', 'api-config'));
 app.disableHardwareAcceleration();
 
 let mainWindow;
+let tray = null; // 系统托盘
 let ws = null;
 let mqttClient = null; // 添加MQTT客户端变量
 let isConnected = false;
@@ -162,7 +163,7 @@ function createWindow() {
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js')
     },
-    icon: path.join(__dirname, 'assets/icon.png'),
+    icon: path.join(__dirname, 'build/icons/app-icon.ico'), // 使用build/icons下的图标
     title: 'Coffee Machine IoT Client',
     show: false,
     skipTaskbar: false // 确保在任务栏显示
@@ -170,20 +171,27 @@ function createWindow() {
 
   mainWindow.loadFile('src/index.html');
   
-  // 绑定主窗口关闭事件
+  // 绑定主窗口关闭事件 - 点击关闭按钮时隐藏到系统托盘
+  mainWindow.on('close', (event) => {
+    // 阻止默认的关闭行为
+    event.preventDefault();
+    // 隐藏窗口（从任务栏和屏幕上完全消失）
+    mainWindow.hide();
+    console.log('Window hidden to system tray instead of closing');
+  });
+  
+  // 绑定主窗口销毁事件（真正关闭时的清理）
   mainWindow.on('closed', () => {
     console.log('Main window closed, cleaning up...');
     cleanupAllConnections();
     mainWindow = null;
   });
   
-  // 窗口加载完成后先显示再最小化，确保在任务栏显示图标
+  // 窗口加载完成后正常显示
   mainWindow.once('ready-to-show', async () => {
+    // 程序启动时正常显示窗口和任务栏图标
     mainWindow.show();
-    setTimeout(() => {
-      mainWindow.minimize();
-    }, 100); // 短暂延迟确保窗口先显示
-    console.log('Application window loaded and minimized to taskbar');
+    console.log('Application window loaded and displayed normally');
     
     // 启动时获取token并更新配置
     try {
@@ -225,6 +233,190 @@ function createWindow() {
   });
   
   createMenu();
+  console.log('About to create tray...');
+  createTray();
+  console.log('Tray creation attempt completed');
+}
+
+// 创建系统托盘
+function createTray() {
+  // 使用build/icons文件夹下的图标
+  let iconPath = path.join(__dirname, 'build/icons/app-icon.ico');
+  
+  // 检查图标文件是否存在
+  if (!fs.existsSync(iconPath)) {
+    // 尝试其他图标文件
+    iconPath = path.join(__dirname, 'build/icons/256x256.ico');
+    if (!fs.existsSync(iconPath)) {
+      iconPath = path.join(__dirname, 'build/icons/app-icon1.ico');
+      if (!fs.existsSync(iconPath)) {
+        console.error('No tray icon found in build/icons directory');
+        return;
+      }
+    }
+  }
+  
+  try {
+    console.log('Creating tray with icon:', iconPath);
+    tray = new Tray(iconPath);
+    console.log('Tray created successfully');
+  } catch (error) {
+    console.error('Failed to create tray with icon:', error.message);
+    return;
+  }
+  
+  // 设置托盘提示文本
+  tray.setToolTip('Coffee Machine IoT Client');
+  
+  // 创建托盘右键菜单
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: '显示窗口',
+      click: () => {
+        if (mainWindow) {
+          if (mainWindow.isMinimized()) {
+            mainWindow.restore();
+          }
+          mainWindow.show();
+          mainWindow.focus();
+          // 确保窗口在任务栏显示
+          mainWindow.setSkipTaskbar(false);
+        }
+      }
+    },
+    {
+      label: '隐藏窗口',
+      click: () => {
+        if (mainWindow) {
+          // 隐藏窗口，从任务栏和屏幕上完全消失
+          mainWindow.hide();
+        }
+      }
+    },
+    {
+      type: 'separator'
+    },
+    {
+      label: '连接状态',
+      enabled: false
+    },
+    {
+      label: `WebSocket: ${isConnected ? '已连接' : '未连接'}`,
+      enabled: false
+    },
+    {
+      label: `MQTT: ${isMqttConnected ? '已连接' : '未连接'}`,
+      enabled: false
+    },
+    {
+      type: 'separator'
+    },
+    {
+      label: '退出程序',
+      click: () => {
+        cleanupAllConnections();
+        app.quit();
+      }
+    }
+  ]);
+  
+  // 设置托盘右键菜单
+  tray.setContextMenu(contextMenu);
+  console.log('Tray context menu set successfully');
+  
+  // 双击托盘图标显示窗口
+  tray.on('double-click', () => {
+    console.log('Tray double-clicked');
+    if (mainWindow) {
+      if (mainWindow.isVisible()) {
+        // 如果窗口可见，则隐藏到托盘
+        mainWindow.hide();
+      } else {
+        // 如果窗口隐藏，则显示并恢复到任务栏
+        if (mainWindow.isMinimized()) {
+          mainWindow.restore();
+        }
+        mainWindow.show();
+        mainWindow.focus();
+        mainWindow.setSkipTaskbar(false);
+      }
+    }
+  });
+  
+  // 添加右键点击事件（备用）
+  tray.on('right-click', () => {
+    console.log('Tray right-clicked');
+    tray.popUpContextMenu();
+  });
+  
+  console.log('Tray setup completed successfully');
+}
+
+// 更新托盘菜单的连接状态
+function updateTrayMenu() {
+  if (!tray) {
+    console.log('Tray not available for menu update');
+    return;
+  }
+  
+  console.log('Updating tray menu with connection status:', {
+    websocket: isConnected,
+    mqtt: isMqttConnected
+  });
+  
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: '显示窗口',
+      click: () => {
+        if (mainWindow) {
+          if (mainWindow.isMinimized()) {
+            mainWindow.restore();
+          }
+          mainWindow.show();
+          mainWindow.focus();
+          // 确保窗口在任务栏显示
+          mainWindow.setSkipTaskbar(false);
+        }
+      }
+    },
+    {
+      label: '隐藏窗口',
+      click: () => {
+        if (mainWindow) {
+          // 隐藏窗口，从任务栏和屏幕上完全消失
+          mainWindow.hide();
+        }
+      }
+    },
+    {
+      type: 'separator'
+    },
+    {
+      label: '连接状态',
+      enabled: false
+    },
+    {
+      label: `WebSocket: ${isConnected ? '已连接' : '未连接'}`,
+      enabled: false
+    },
+    {
+      label: `MQTT: ${isMqttConnected ? '已连接' : '未连接'}`,
+      enabled: false
+    },
+    {
+      type: 'separator'
+    },
+    {
+      label: '退出程序',
+      click: () => {
+        cleanupAllConnections();
+        app.quit();
+      }
+    }
+  ]);
+  
+  tray.setContextMenu(contextMenu);
+  console.log('Tray menu updated successfully');
 }
 
 // WebSocket连接管理
@@ -266,6 +458,9 @@ function connectWebSocket(url) {
         connected: true, 
         message: `已连接到 ${url}` 
       });
+      
+      // 更新托盘菜单状态
+      updateTrayMenu();
       
       // 启动心跳机制
       startHeartbeat();
@@ -320,6 +515,9 @@ function connectWebSocket(url) {
         connected: false, 
         message: '连接已断开' 
       });
+      
+      // 更新托盘菜单状态
+      updateTrayMenu();
       
       // 停止心跳机制
       stopHeartbeat();
@@ -436,6 +634,13 @@ function cleanupAllConnections() {
     isMqttConnected = false;
   }
   
+  // 清理系统托盘
+  if (tray) {
+    console.log('Destroying system tray...');
+    tray.destroy();
+    tray = null;
+  }
+  
   console.log('All connections and background processes cleaned up');
 }
 
@@ -516,6 +721,8 @@ function createMenu() {
           label: 'Exit',
           accelerator: 'CmdOrCtrl+Q',
           click: () => {
+            // 真正退出程序，先清理连接再退出
+            cleanupAllConnections();
             app.quit();
           }
         }
@@ -713,6 +920,9 @@ function connectMQTT() {
       connected: true,
       message: `已连接到MQTT服务器: ${mqttConfig.brokerUrl}`
     });
+    
+    // 更新托盘菜单状态
+    updateTrayMenu();
   });
   
   mqttClient.on('error', (error) => {
@@ -729,6 +939,9 @@ function connectMQTT() {
       connected: false,
       message: 'MQTT连接已断开'
     });
+    
+    // 更新托盘菜单状态
+    updateTrayMenu();
   });
 }
 
