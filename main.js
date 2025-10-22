@@ -271,7 +271,7 @@ function createTray() {
   // 创建托盘右键菜单
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: '显示窗口',
+      label: '显示主窗口',
       click: () => {
         if (mainWindow) {
           if (mainWindow.isMinimized()) {
@@ -366,7 +366,7 @@ function updateTrayMenu() {
   
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: '显示窗口',
+      label: '显示主窗口',
       click: () => {
         if (mainWindow) {
           if (mainWindow.isMinimized()) {
@@ -644,15 +644,41 @@ function cleanupAllConnections() {
   console.log('All connections and background processes cleaned up');
 }
 
-//自启动
-app.setLoginItemSettings({
-  openAtLogin: true,
-  path: path.join(process.resourcesPath, 'runIot.bat')
-})
-// 应用事件
-app.whenReady().then(() => {
-  createWindow();
-});
+// 单实例应用程序锁定
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
+  // 如果获取锁失败，说明已经有一个实例在运行，退出当前实例
+  console.log('Another instance is already running, exiting...');
+  app.quit();
+} else {
+  // 当有第二个实例尝试启动时，聚焦到第一个实例的窗口
+  app.on('second-instance', (event, commandLine, workingDirectory) => {
+    console.log('Second instance detected, focusing main window...');
+    // 如果窗口存在，显示并聚焦
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) {
+        mainWindow.restore();
+      }
+      if (!mainWindow.isVisible()) {
+        mainWindow.show();
+        mainWindow.setSkipTaskbar(false);
+      }
+      mainWindow.focus();
+    }
+  });
+
+  //自启动
+  app.setLoginItemSettings({
+    openAtLogin: true,
+    path: path.join(process.resourcesPath, 'runIot.bat')
+  })
+  
+  // 应用事件
+  app.whenReady().then(() => {
+    createWindow();
+  });
+}
 
 // 窗口关闭事件处理
 app.on('window-all-closed', () => {
