@@ -4,6 +4,7 @@ const fs = require('fs');
 const WebSocket = require('ws');
 const mqtt = require('mqtt'); // 添加MQTT库
 const https = require('https'); // 添加https模块用于API请求
+const { exec } = require('child_process'); // 添加子进程模块用于终止进程
 const { scanWebSocketCandidates } = require(path.join(__dirname, 'src', 'js', 'lanScanner'));
 const apiConfig = require(path.join(__dirname, 'config', 'api-config'));
 
@@ -181,9 +182,10 @@ function createWindow() {
   });
   
   // 绑定主窗口销毁事件（真正关闭时的清理）
-  mainWindow.on('closed', () => {
+  mainWindow.on('closed', async () => {
     console.log('Main window closed, cleaning up...');
     cleanupAllConnections();
+    await forceKillRelatedProcesses();
     mainWindow = null;
   });
   
@@ -313,8 +315,10 @@ function createTray() {
     },
     {
       label: '退出程序',
-      click: () => {
+      click: async () => {
+        console.log('Tray exit clicked, starting cleanup and force kill...');
         cleanupAllConnections();
+        await forceKillRelatedProcesses();
         app.quit();
       }
     }
@@ -408,8 +412,10 @@ function updateTrayMenu() {
     },
     {
       label: '退出程序',
-      click: () => {
+      click: async () => {
+        console.log('Tray exit clicked (from update), starting cleanup and force kill...');
         cleanupAllConnections();
+        await forceKillRelatedProcesses();
         app.quit();
       }
     }
@@ -611,6 +617,35 @@ function safeWebContentsSend(channel, data) {
   }
 }
 
+// 强制终止相关进程的函数
+function forceKillRelatedProcesses() {
+  return new Promise((resolve) => {
+    console.log('Force killing related processes...');
+    
+    // 终止 coffeeIot.exe 进程
+    exec('taskkill /f /im coffeeIot.exe', (error, stdout, stderr) => {
+      if (error) {
+        console.log('coffeeIot.exe process not found or already terminated:', error.message);
+      } else {
+        console.log('coffeeIot.exe process terminated:', stdout);
+      }
+    });
+    
+    // 终止当前应用的所有相关进程
+    const appName = path.basename(process.execPath, '.exe');
+    exec(`taskkill /f /im ${appName}.exe`, (error, stdout, stderr) => {
+      if (error) {
+        console.log(`${appName}.exe process termination error:`, error.message);
+      } else {
+        console.log(`${appName}.exe process terminated:`, stdout);
+      }
+      
+      // 给一点时间让进程完全终止
+      setTimeout(resolve, 500);
+    });
+  });
+}
+
 // 清理所有连接和后台进程的函数
 function cleanupAllConnections() {
   console.log('Cleaning up all connections and background processes...');
@@ -681,9 +716,10 @@ if (!gotTheLock) {
 }
 
 // 窗口关闭事件处理
-app.on('window-all-closed', () => {
+app.on('window-all-closed', async () => {
   console.log('All windows closed, cleaning up...');
   cleanupAllConnections();
+  await forceKillRelatedProcesses();
   
   if (process.platform !== 'darwin') {
     app.quit();
@@ -691,9 +727,15 @@ app.on('window-all-closed', () => {
 });
 
 // 应用即将退出事件处理
-app.on('before-quit', (event) => {
+app.on('before-quit', async (event) => {
   console.log('Application is about to quit, cleaning up...');
+  event.preventDefault(); // 阻止默认退出行为
+  
   cleanupAllConnections();
+  await forceKillRelatedProcesses();
+  
+  // 完成清理后真正退出
+  app.exit(0);
 });
 
 app.on('activate', () => {
@@ -746,9 +788,11 @@ function createMenu() {
         {
           label: 'Exit',
           accelerator: 'CmdOrCtrl+Q',
-          click: () => {
-            // 真正退出程序，先清理连接再退出
+          click: async () => {
+            // 真正退出程序，先清理连接再强制终止所有相关进程
+            console.log('Exit menu clicked, starting cleanup and force kill...');
             cleanupAllConnections();
+            await forceKillRelatedProcesses();
             app.quit();
           }
         }
