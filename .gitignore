@@ -91,3 +91,6 @@ electron-builder.yml
 # Application specific
 config.json
 userdata/
+dist-upgrade/   
+
+
