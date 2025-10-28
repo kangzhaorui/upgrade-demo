@@ -1,6 +1,6 @@
 {
   "name": "hsayi-iot-client-electron",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "咖啡机WebSocket客户端 - Electron版本",
   "main": "main.js",
   "scripts": {
@@ -17,7 +17,7 @@
     "build-win-x64": "electron-builder --win --x64",
     "build-win-x86": "electron-builder --win --ia32",
     "build-win-all": "electron-builder --win --x64 --ia32",
-    "upgrade": "electron-builder --config upgrade-builder.json --win --x64 --publish never",
+    "upgrade": "node scripts/cleanup-upgrade.js && electron-builder --config upgrade-builder.json --win --x64 --publish never",
     "update-server": "node update-server.js"
   },
   "keywords": [
@@ -35,6 +35,7 @@
     "express": "^5.1.0"
   },
   "dependencies": {
+    "electron-log": "^5.4.3",
     "electron-updater": "^6.6.2",
     "mqtt": "^5.3.4",
     "portscanner": "^2.2.0",

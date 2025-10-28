@@ -1,4 +1,5 @@
 const { autoUpdater } = require("electron-updater");
+const log = require("./config/logger");
 
 // ==================== 自动更新配置 ====================
 
@@ -14,7 +15,7 @@ if (
   !require("electron").app.isPackaged
 ) {
   autoUpdater.forceDevUpdateConfig = true;
-  console.log("开发环境：已强制启用更新检查");
+  log.info("开发环境：已强制启用更新检查");
 }
 
 // 配置自动更新
@@ -23,26 +24,26 @@ autoUpdater.autoInstallOnAppQuit = true; // 应用退出时自动安装
 
 // 监听更新事件
 autoUpdater.on("checking-for-update", () => {
-  console.log("正在检查更新...");
+  log.info("正在检查更新...");
 });
 
 autoUpdater.on("update-available", (info) => {
-  console.log("发现新版本:", info.version);
-  console.log("更新信息:", info);
+  log.info("发现新版本:", info.version);
+  log.info("更新信息:", info);
   // autoDownload = true 时会自动开始下载，无需手动调用
 });
 
 autoUpdater.on("update-not-available", (info) => {
-  console.log("当前已是最新版本");
+  log.info("当前已是最新版本");
 });
 
 autoUpdater.on("error", (err) => {
-  console.error("更新错误:", err);
+  log.error("更新错误:", err);
 });
 
 autoUpdater.on("download-progress", (progressObj) => {
-  console.log("下载进度:", progressObj.percent.toFixed(2) + "%");
-  console.log(
+  log.info("下载进度:", progressObj.percent.toFixed(2) + "%");
+  log.info(
     "已下载:",
     (progressObj.transferred / 1024 / 1024).toFixed(2),
     "MB /",
@@ -52,8 +53,8 @@ autoUpdater.on("download-progress", (progressObj) => {
 });
 
 autoUpdater.on("update-downloaded", (info) => {
-  console.log("更新下载完成:", info.version);
-  console.log("应用将在退出时自动安装更新");
+  log.info("更新下载完成:", info.version);
+  log.info("应用将在退出时自动安装更新");
   // 静默更新：不立即重启，等待应用正常退出时安装
 });
 
@@ -62,7 +63,7 @@ module.exports = {
   autoUpdater,
   // 启动更新检查
   checkForUpdates: () => {
-    console.log("开始检查更新...");
+    log.info("开始检查更新...");
     autoUpdater.checkForUpdates();
   },
 };
