@@ -20,7 +20,7 @@ if (
 
 // 配置自动更新
 autoUpdater.autoDownload = true; // 启用自动下载，发现新版本后自动下载
-autoUpdater.autoInstallOnAppQuit = true; // 应用退出时自动安装
+autoUpdater.autoInstallOnAppQuit = false; // 禁用自动安装，我们手动控制
 
 // 监听更新事件
 autoUpdater.on("checking-for-update", () => {
@@ -30,6 +30,7 @@ autoUpdater.on("checking-for-update", () => {
 autoUpdater.on("update-available", (info) => {
   log.info("发现新版本:", info.version);
   log.info("更新信息:", info);
+  log.info("开始下载更新...");
   // autoDownload = true 时会自动开始下载，无需手动调用
 });
 
@@ -54,8 +55,16 @@ autoUpdater.on("download-progress", (progressObj) => {
 
 autoUpdater.on("update-downloaded", (info) => {
   log.info("更新下载完成:", info.version);
-  log.info("应用将在退出时自动安装更新");
-  // 静默更新：不立即重启，等待应用正常退出时安装
+  log.info("开始安装更新并重启应用...");
+
+  // 标记有下载完成的更新
+  autoUpdater.downloadedUpdate = info;
+
+  // 立即安装更新并重启
+  setTimeout(() => {
+    log.info("准备安装更新:", info.version);
+    autoUpdater.quitAndInstall();
+  }, 1000); // 延迟1秒确保日志写入完成
 });
 
 // 导出 autoUpdater 实例
@@ -65,5 +74,36 @@ module.exports = {
   checkForUpdates: () => {
     log.info("开始检查更新...");
     autoUpdater.checkForUpdates();
+  },
+  // 启动时检查更新（同步检查，如果有更新直接安装）
+  checkForUpdatesOnStartup: () => {
+    log.info("启动时检查更新...");
+
+    // 检查是否有已下载的更新
+    if (autoUpdater.downloadedUpdate) {
+      log.info(
+        "发现已下载的更新，开始安装:",
+        autoUpdater.downloadedUpdate.version
+      );
+      autoUpdater.quitAndInstall();
+      return true; // 返回 true 表示有更新并开始安装
+    }
+
+    // 如果没有已下载的更新，检查是否有新版本
+    autoUpdater.checkForUpdates();
+    return false; // 返回 false 表示没有立即安装的更新
+  },
+  // 手动安装更新
+  installUpdate: () => {
+    if (autoUpdater.downloadedUpdate) {
+      log.info("开始安装更新:", autoUpdater.downloadedUpdate.version);
+      autoUpdater.quitAndInstall();
+    } else {
+      log.warn("没有可安装的更新");
+    }
+  },
+  // 检查是否有待安装的更新
+  hasDownloadedUpdate: () => {
+    return !!autoUpdater.downloadedUpdate;
   },
 };

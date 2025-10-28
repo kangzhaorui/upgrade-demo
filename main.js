@@ -12,7 +12,7 @@ const { scanWebSocketCandidates } = require(path.join(
   "lanScanner"
 ));
 const apiConfig = require(path.join(__dirname, "config", "api-config"));
-const { checkForUpdates } = require(path.join(__dirname, "updater")); // 引入自动更新模块
+const { checkForUpdatesOnStartup } = require(path.join(__dirname, "updater")); // 引入自动更新模块
 
 // 禁用GPU加速
 app.disableHardwareAcceleration();
@@ -748,12 +748,16 @@ if (!gotTheLock) {
 
   // 应用事件
   app.whenReady().then(() => {
-    createWindow();
+    // 启动时立即检查更新
+    const hasUpdate = checkForUpdatesOnStartup();
 
-    // 应用启动后 5 秒检查更新（给应用足够的初始化时间）
-    setTimeout(() => {
-      checkForUpdates();
-    }, 5000);
+    // 如果有更新，应用会立即退出并安装，不会执行后续代码
+    if (hasUpdate) {
+      return; // 有更新时直接返回，不创建窗口
+    }
+
+    // 没有更新时，正常启动应用
+    createWindow();
   });
 }
 
@@ -771,6 +775,8 @@ app.on("window-all-closed", async () => {
 // 应用即将退出事件处理
 app.on("before-quit", async (event) => {
   // console.log("Application is about to quit, cleaning up...");
+
+  // 执行清理并退出
   event.preventDefault(); // 阻止默认退出行为
 
   cleanupAllConnections();
