@@ -27,7 +27,12 @@
   "nsis": {
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,
-    "artifactName": "${productName}-upgrade-${version}.${ext}"
+    "artifactName": "${productName}-upgrade-${version}.${ext}",
+    "perMachine": false,
+    "allowElevation": true,
+    "runAfterFinish": true,
+    "createDesktopShortcut": false,
+    "createStartMenuShortcut": false
   },
   "publish": {
     "provider": "generic",

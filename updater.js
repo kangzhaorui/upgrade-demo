@@ -63,7 +63,10 @@ autoUpdater.on("update-downloaded", (info) => {
   // 立即安装更新并重启
   setTimeout(() => {
     log.info("准备安装更新:", info.version);
-    autoUpdater.quitAndInstall();
+    // 参数说明：
+    // isSilent: true - 静默安装，不显示安装界面
+    // isForceRunAfter: true - 安装后自动启动应用
+    autoUpdater.quitAndInstall(true, true);
   }, 1000); // 延迟1秒确保日志写入完成
 });
 
@@ -85,7 +88,7 @@ module.exports = {
         "发现已下载的更新，开始安装:",
         autoUpdater.downloadedUpdate.version
       );
-      autoUpdater.quitAndInstall();
+      autoUpdater.quitAndInstall(true, true);
       return true; // 返回 true 表示有更新并开始安装
     }
 
@@ -97,7 +100,7 @@ module.exports = {
   installUpdate: () => {
     if (autoUpdater.downloadedUpdate) {
       log.info("开始安装更新:", autoUpdater.downloadedUpdate.version);
-      autoUpdater.quitAndInstall();
+      autoUpdater.quitAndInstall(true, true);
     } else {
       log.warn("没有可安装的更新");
     }
