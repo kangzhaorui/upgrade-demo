@@ -1,0 +1,36 @@
+{
+  "appId": "com.hsayi.iot.client",
+  "productName": "coffeeIot",
+  "directories": {
+    "output": "upgrade",
+    "buildResources": "build"
+  },
+  "files": [
+    "main.js",
+    "preload.js",
+    "updater.js",
+    "src/**/*",
+    "config/**/*",
+    "node_modules/**/*",
+    "build/**/*"
+  ],
+  "extraResources": [
+    {
+      "from": "runIot.bat",
+      "to": "runIot.bat"
+    }
+  ],
+  "win": {
+    "target": "nsis",
+    "icon": "build/icons/app-icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "artifactName": "${productName}-upgrade-${version}.${ext}"
+  },
+  "publish": {
+    "provider": "generic",
+    "url": "http://localhost:3000/updates"
+  }
+}

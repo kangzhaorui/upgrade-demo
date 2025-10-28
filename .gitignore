@@ -92,5 +92,5 @@ electron-builder.yml
 config.json
 userdata/
 dist-upgrade/   
-
+upgrade
 
