@@ -1,6 +1,6 @@
 {
   "name": "hsayi-iot-client-electron",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "咖啡机WebSocket客户端 - Electron版本",
   "main": "main.js",
   "scripts": {

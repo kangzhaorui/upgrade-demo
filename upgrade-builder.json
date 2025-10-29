@@ -32,7 +32,8 @@
     "allowElevation": true,
     "runAfterFinish": true,
     "createDesktopShortcut": false,
-    "createStartMenuShortcut": false
+    "createStartMenuShortcut": false,
+    "include": "build/installer.nsh"
   },
   "publish": {
     "provider": "generic",

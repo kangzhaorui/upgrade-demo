@@ -2,16 +2,24 @@ const log = require("electron-log");
 const path = require("path");
 
 // 根据是否为打包环境决定日志根目录：
-// 开发环境 -> 项目根目录；打包环境 -> resources 目录
-let isPackaged = false;
+// 开发环境 -> 项目根目录；打包环境 -> 安装目录下的 logs 文件夹
+let baseDir;
 try {
   const { app } = require("electron");
-  isPackaged = !!(app && app.isPackaged);
+  if (app && app.isPackaged) {
+    // 打包环境：使用安装目录下的 logs 文件夹
+    // process.resourcesPath 指向 resources 目录，我们需要上一级的安装目录
+    const installDir = path.dirname(process.resourcesPath);
+    baseDir = path.join(installDir, "logs");
+  } else {
+    // 开发环境：使用项目根目录
+    baseDir = process.cwd();
+  }
 } catch (e) {
-  isPackaged = false;
+  // 如果不在 Electron 环境中，使用当前目录
+  baseDir = process.cwd();
 }
 
-const baseDir = isPackaged ? process.resourcesPath : process.cwd();
 const logPath = path.join(baseDir, "logs");
 
 // 配置日志设置

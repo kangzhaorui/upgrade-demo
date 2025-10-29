@@ -35,12 +35,11 @@ const defaultConfig = {
   reconnectInterval: 5000,
   // 添加MQTT配置
   mqtt: {
-    brokerUrl: "tcp://172.35.65.17:1883", // MQTT服务器地址
-    clientId: "hsayi-5F-franke",
-    password:
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJoc2F5aS01Ri1mcmFua2UiLCJpYXQiOjE3NTUwNjc5OTUsImV4cCI6MTc1NTE1NDM5NX0.HpMYdU-1_Z7_9YWnZtlvEzQqCkfQ6EnUdbcE6FBbvMM",
+    brokerUrl: "", // MQTT服务器地址
+    clientId: "",
+    password: "",
     //password: '202508111807', // MQTT密码
-    topic: "hsayi/device/data", // 发布主题
+    topic: "", // 发布主题
     qos: 1, // 消息质量等级
     autoConnect: true, // 改为true以启用消息转发
   },
