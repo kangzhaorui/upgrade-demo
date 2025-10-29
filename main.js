@@ -1,16 +1,8 @@
 const { app, BrowserWindow, ipcMain, Menu, dialog, Tray } = require("electron");
 const path = require("path");
 const fs = require("fs");
-const WebSocket = require("ws");
-const mqtt = require("mqtt"); // 添加MQTT库
 const https = require("https"); // 添加https模块用于API请求
 const { exec } = require("child_process"); // 添加子进程模块用于终止进程
-const { scanWebSocketCandidates } = require(path.join(
-  __dirname,
-  "src",
-  "js",
-  "lanScanner"
-));
 const apiConfig = require(path.join(__dirname, "config", "api-config"));
 const { checkForUpdatesOnStartup } = require(path.join(__dirname, "updater")); // 引入自动更新模块
 
@@ -19,109 +11,16 @@ app.disableHardwareAcceleration();
 
 let mainWindow;
 let tray = null; // 系统托盘
-let ws = null;
-let mqttClient = null; // 添加MQTT客户端变量
-let isConnected = false;
-let isMqttConnected = false; // 添加MQTT连接状态
-let heartbeatInterval = null; // 心跳定时器
 
 // 配置文件路径
 const configPath = path.join(app.getPath("userData"), "config.json");
 
-// 默认配置 - 添加MQTT配置
+// 默认配置
 const defaultConfig = {
-  websocketUrl: "",
-  autoConnect: false,
-  reconnectInterval: 5000,
-  // 添加MQTT配置
-  mqtt: {
-    brokerUrl: "", // MQTT服务器地址
-    clientId: "",
-    password: "",
-    //password: '202508111807', // MQTT密码
-    topic: "", // 发布主题
-    qos: 1, // 消息质量等级
-    autoConnect: true, // 改为true以启用消息转发
-  },
+  // 基础配置保留
 };
 
-// 心跳机制函数
-function startHeartbeat() {
-  // 清除之前的心跳定时器（如果存在）
-  stopHeartbeat();
 
-  // 每10分钟发送一次心跳（600000毫秒）
-  heartbeatInterval = setInterval(() => {
-    if (isConnected && ws && ws.readyState === WebSocket.OPEN) {
-      const heartbeatMessage = {
-        type: "Ping",
-        heartbeat: Date.now().toString(),
-      };
-
-      try {
-        ws.send(JSON.stringify(heartbeatMessage));
-        // console.log("Heartbeat sent:", heartbeatMessage);
-      } catch (error) {
-        // console.error("Failed to send heartbeat:", error);
-      }
-    }
-  }, 600000); // 10分钟 = 600000毫秒
-
-  // console.log("Heartbeat mechanism started");
-}
-
-function stopHeartbeat() {
-  if (heartbeatInterval) {
-    clearInterval(heartbeatInterval);
-    heartbeatInterval = null;
-    // console.log("Heartbeat mechanism stopped");
-  }
-}
-
-// 获取服务端token的函数
-async function fetchTokenFromServer() {
-  return new Promise((resolve, reject) => {
-    // 生成精确到秒的时间戳
-    const timestamp = Math.floor(Date.now() / 1000).toString();
-    // 使用API配置文件中的设备API地址
-    const apiBaseUrl = apiConfig.getApiUrl("device");
-    const apiUrl = `${apiBaseUrl}/iot-service/device/genToken/${timestamp}`;
-
-    // console.log("Environment:", process.env.NODE_ENV || "default");
-    // console.log("API Base URL:", apiBaseUrl);
-
-    // console.log("Fetching token from:", apiUrl);
-
-    https
-      .get(apiUrl, (res) => {
-        let data = "";
-
-        res.on("data", (chunk) => {
-          data += chunk;
-        });
-
-        res.on("end", () => {
-          try {
-            const response = JSON.parse(data);
-            if (response.code === 200 && response.data) {
-              // console.log("Token fetched successfully");
-              resolve(response.data);
-            } else {
-              console.error("Token fetch failed:", response);
-              reject(new Error("Token not found in response"));
-            }
-          } catch (error) {
-            // console.error("Failed to parse token response:", error);
-            reject(error);
-          }
-        });
-      })
-      .on("error", (error) => {
-        console.error("Token fetch request failed:", error);
-        reject(error);
-      });
-  });
-}
 
 // 添加这一行来初始化全局配置对象
 let appConfig = loadConfig();
@@ -140,7 +39,6 @@ function loadConfig() {
   }
 
   // 如果配置文件不存在或读取失败，返回默认配置
-  // console.log("Using default config, waiting for user input WebSocket URL");
   return defaultConfig;
 }
 
@@ -203,52 +101,8 @@ function createWindow() {
     mainWindow.show();
     // console.log("Application window loaded and displayed normally");
 
-    // 启动时获取token并更新配置
-    try {
-      const token = await fetchTokenFromServer();
-      if (token) {
-        appConfig.mqtt.password = token;
-        saveConfig(appConfig);
-        // console.log("Token updated successfully in config");
-      }
-    } catch (error) {
-      // console.error("Failed to fetch token on startup:", error);
-      // 如果获取token失败，继续使用现有配置
-    }
-
     // 发送当前配置到渲染进程
     safeWebContentsSend("config-loaded", appConfig);
-
-    // 自动连接MQTT（如果配置允许）
-    if (appConfig.mqtt.autoConnect && appConfig.mqtt.brokerUrl) {
-      setTimeout(() => {
-        // console.log("Starting auto-connect to MQTT:", appConfig.mqtt.brokerUrl);
-        connectMQTT();
-      }, 1000);
-    }
-
-    // 只有在配置允许自动连接且URL有效时才自动连接WebSocket
-    if (
-      appConfig.autoConnect &&
-      appConfig.websocketUrl &&
-      appConfig.websocketUrl.trim() !== ""
-    ) {
-      setTimeout(() => {
-        // console.log(
-        //   "Starting auto-connect to WebSocket:",
-        //   appConfig.websocketUrl
-        // );
-        connectWebSocket(appConfig.websocketUrl);
-      }, 2000);
-    } else {
-      // console.log(
-      //   "Waiting for user to input WebSocket URL and connect manually"
-      // );
-      safeWebContentsSend("websocket-status", {
-        connected: false,
-        message: "请输入WebSocket服务器地址并点击连接",
-      });
-    }
   });
 
   createMenu();
@@ -316,21 +170,6 @@ function createTray() {
       type: "separator",
     },
     {
-      label: "连接状态",
-      enabled: false,
-    },
-    {
-      label: `WebSocket: ${isConnected ? "已连接" : "未连接"}`,
-      enabled: false,
-    },
-    {
-      label: `MQTT: ${isMqttConnected ? "已连接" : "未连接"}`,
-      enabled: false,
-    },
-    {
-      type: "separator",
-    },
-    {
       label: "退出程序",
       click: async () => {
         // console.log("Tray exit clicked, starting cleanup and force kill...");
@@ -373,242 +212,8 @@ function createTray() {
   // console.log("Tray setup completed successfully");
 }
 
-// 更新托盘菜单的连接状态
-function updateTrayMenu() {
-  if (!tray) {
-    // console.log("Tray not available for menu update");
-    return;
-  }
 
-  // console.log("Updating tray menu with connection status:", {
-  //   websocket: isConnected,
-  //   mqtt: isMqttConnected,
-  // });
 
-  const contextMenu = Menu.buildFromTemplate([
-    {
-      label: "显示主窗口",
-      click: () => {
-        if (mainWindow) {
-          if (mainWindow.isMinimized()) {
-            mainWindow.restore();
-          }
-          mainWindow.show();
-          mainWindow.focus();
-          // 确保窗口在任务栏显示
-          mainWindow.setSkipTaskbar(false);
-        }
-      },
-    },
-    {
-      label: "隐藏窗口",
-      click: () => {
-        if (mainWindow) {
-          // 隐藏窗口，从任务栏和屏幕上完全消失
-          mainWindow.hide();
-        }
-      },
-    },
-    {
-      type: "separator",
-    },
-    {
-      label: "连接状态",
-      enabled: false,
-    },
-    {
-      label: `WebSocket: ${isConnected ? "已连接" : "未连接"}`,
-      enabled: false,
-    },
-    {
-      label: `MQTT: ${isMqttConnected ? "已连接" : "未连接"}`,
-      enabled: false,
-    },
-    {
-      type: "separator",
-    },
-    {
-      label: "退出程序",
-      click: async () => {
-        // console.log(
-        //   "Tray exit clicked (from update), starting cleanup and force kill..."
-        // );
-        cleanupAllConnections();
-        await forceKillRelatedProcesses();
-        app.quit();
-      },
-    },
-  ]);
-
-  tray.setContextMenu(contextMenu);
-  // console.log("Tray menu updated successfully");
-}
-
-// WebSocket连接管理
-function connectWebSocket(url) {
-  // 如果没有提供URL，使用配置中的URL
-  if (!url) {
-    url = appConfig.websocketUrl;
-  }
-
-  // 验证URL是否有效
-  if (!url || url.trim() === "") {
-    const errorMsg =
-      "WebSocket URL cannot be empty, please set connection address first";
-    console.error(errorMsg);
-    safeWebContentsSend("websocket-error", {
-      error: "WebSocket URL不能为空，请先设置连接地址",
-    });
-    return;
-  }
-
-  try {
-    // console.log("Preparing to connect to:", url);
-
-    // 通知渲染进程开始连接
-    safeWebContentsSend("websocket-status", {
-      connected: false,
-      message: `正在连接到 ${url}...`,
-    });
-
-    // 创建WebSocket连接，禁用SSL证书验证
-    ws = new WebSocket(url, {
-      rejectUnauthorized: false,
-      checkServerIdentity: () => undefined,
-    });
-
-    ws.on("open", () => {
-      isConnected = true;
-      // console.log("WebSocket connection established:", url);
-      safeWebContentsSend("websocket-status", {
-        connected: true,
-        message: `已连接到 ${url}`,
-      });
-
-      // 更新托盘菜单状态
-      updateTrayMenu();
-
-      // 启动心跳机制
-      startHeartbeat();
-    });
-
-    ws.on("message", (data) => {
-      const dataString = data.toString();
-
-      try {
-        // 尝试解析为JSON
-        const message = JSON.parse(dataString);
-        // console.log("JSON message received:", message);
-        safeWebContentsSend("websocket-message", message);
-
-        // 添加MQTT转发逻辑（仅对JSON消息）
-        // console.log(
-        //   "MQTT转发检查 - isMqttConnected:",
-        //   isMqttConnected,
-        //   "autoConnect:",
-        //   appConfig.mqtt.autoConnect
-        // );
-        if (isMqttConnected && appConfig.mqtt.autoConnect) {
-          // console.log("开始转发消息到MQTT:", message);
-          publishToMQTT(message);
-        } else {
-          // console.log("未转发到MQTT - 原因:", {
-          //   mqttConnected: isMqttConnected,
-          //   autoConnect: appConfig.mqtt.autoConnect,
-          // });
-        }
-      } catch (error) {
-        // 如果不是JSON格式，作为普通文本消息处理
-        // console.log("Text message received:", dataString);
-
-        // 发送文本消息到渲染进程
-        safeWebContentsSend("websocket-text-message", {
-          type: "text",
-          content: dataString,
-          timestamp: new Date().toISOString(),
-        });
-
-        // 可选：也可以转发文本消息到MQTT
-        if (isMqttConnected && appConfig.mqtt.autoConnect) {
-          publishToMQTT({
-            type: "text",
-            content: dataString,
-            timestamp: new Date().toISOString(),
-          });
-        }
-      }
-    });
-
-    ws.on("close", () => {
-      isConnected = false;
-      // console.log("WebSocket connection closed:", url);
-      safeWebContentsSend("websocket-status", {
-        connected: false,
-        message: "连接已断开",
-      });
-
-      // 更新托盘菜单状态
-      updateTrayMenu();
-
-      // 停止心跳机制
-      stopHeartbeat();
-
-      // 只有在配置允许且URL有效时才自动重连
-      if (
-        appConfig.autoConnect &&
-        appConfig.websocketUrl &&
-        appConfig.websocketUrl.trim() !== ""
-      ) {
-        setTimeout(() => {
-          if (!isConnected) {
-            // console.log("Attempting to reconnect to:", appConfig.websocketUrl);
-            connectWebSocket(appConfig.websocketUrl);
-          }
-        }, appConfig.reconnectInterval);
-      }
-    });
-
-    ws.on("error", (error) => {
-      // console.error(
-      //   "WebSocket connection error:",
-      //   error.message,
-      //   "Target URL:",
-      //   url
-      // );
-      safeWebContentsSend("websocket-error", {
-        error: error.message,
-        url: url,
-      });
-
-      // 连接错误时也要停止心跳
-      stopHeartbeat();
-    });
-  } catch (error) {
-    // console.error("Connection failed:", error.message, "Target URL:", url);
-    safeWebContentsSend("websocket-error", {
-      error: error.message,
-      url: url,
-    });
-  }
-}
-
-// IPC事件处理
-ipcMain.handle("connect-websocket", async (event, url) => {
-  if (!url || url.trim() === "") {
-    return { success: false, error: "WebSocket URL cannot be empty" };
-  }
-
-  // 如果URL与当前配置不同，更新并保存配置
-  if (url !== appConfig.websocketUrl) {
-    // console.log("Updating WebSocket URL to:", url);
-    appConfig.websocketUrl = url;
-    appConfig.autoConnect = true; // 用户手动连接后，下次启用自动连接
-    saveConfig(appConfig);
-  }
-
-  connectWebSocket(url);
-  return { success: true };
-});
 
 ipcMain.handle("save-config", async (event, newConfig) => {
   try {
@@ -685,25 +290,6 @@ function forceKillRelatedProcesses() {
 // 清理所有连接和后台进程的函数
 function cleanupAllConnections() {
   // console.log("Cleaning up all connections and background processes...");
-
-  // 停止心跳机制
-  stopHeartbeat();
-
-  // 关闭WebSocket连接
-  if (ws) {
-    // console.log("Closing WebSocket connection...");
-    ws.close();
-    ws = null;
-    isConnected = false;
-  }
-
-  // 关闭MQTT连接
-  if (mqttClient) {
-    // console.log("Closing MQTT connection...");
-    mqttClient.end(true); // 强制关闭
-    mqttClient = null;
-    isMqttConnected = false;
-  }
 
   // 清理系统托盘
   if (tray) {
@@ -850,44 +436,6 @@ function createMenu() {
       ],
     },
     {
-      label: "Connection",
-      submenu: [
-        {
-          label: "Connect WebSocket",
-          accelerator: "CmdOrCtrl+K",
-          click: () => {
-            if (!isConnected) {
-              connectWebSocket(appConfig.websocketUrl);
-            }
-          },
-        },
-        {
-          label: "Disconnect",
-          accelerator: "CmdOrCtrl+D",
-          click: () => {
-            if (isConnected && ws) {
-              ws.close();
-            }
-          },
-        },
-        {
-          type: "separator",
-        },
-        {
-          label: "Reconnect",
-          accelerator: "CmdOrCtrl+R",
-          click: () => {
-            if (ws) {
-              ws.close();
-            }
-            setTimeout(() => {
-              connectWebSocket(appConfig.websocketUrl);
-            }, 1000);
-          },
-        },
-      ],
-    },
-    {
       label: "View",
       submenu: [
         {
@@ -917,9 +465,7 @@ function createMenu() {
               type: "info",
               title: "About",
               message: "Coffee Machine IoT Client",
-              detail: `Version: 1.0.0\nConfig file: ${configPath}\nCurrent connection: ${
-                appConfig.websocketUrl || "Not set"
-              }`,
+              detail: `Version: 1.0.0\nConfig file: ${configPath}`,
             });
           },
         },
@@ -936,204 +482,5 @@ ipcMain.handle("get-config", async () => {
   return appConfig;
 });
 
-// 获取连接状态（保留此版本）
-ipcMain.handle("get-connection-status", async () => {
-  return { connected: isConnected, url: appConfig.websocketUrl };
-});
 
-// 扫描局域网WebSocket候选
-ipcMain.handle("scan-websocket-candidates", async () => {
-  try {
-    const urls = await scanWebSocketCandidates();
-    return { success: true, urls };
-  } catch (e) {
-    console.error("Scan WebSocket candidates failed:", e);
-    return { success: false, error: e.message };
-  }
-});
 
-// 断开连接（保留此版本）
-ipcMain.handle("disconnect-websocket", async () => {
-  if (isConnected && ws) {
-    ws.close();
-    return { success: true };
-  }
-  return { success: false, error: "WebSocket未连接" };
-});
-
-// 发送消息（保留此版本）
-ipcMain.handle("send-message", async (event, message) => {
-  if (!isConnected || !ws) {
-    return { success: false, error: "WebSocket未连接" };
-  }
-
-  try {
-    const messageStr =
-      typeof message === "string" ? message : JSON.stringify(message);
-    ws.send(messageStr);
-    // console.log("Message sent:", messageStr);
-    return { success: true };
-  } catch (error) {
-    console.error("Failed to send message:", error);
-    return { success: false, error: error.message };
-  }
-});
-
-// 删除这个重复的disconnect-websocket处理器
-// ipcMain.handle('disconnect-websocket', async () => {
-//   if (isConnected && ws) {
-//     ws.close();
-//     return { success: true };
-//   }
-//   return { success: false, error: 'WebSocket未连接' };
-// });
-
-// 删除这个重复的get-connection-status处理器
-// ipcMain.handle('get-connection-status', async () => {
-//   return { connected: isConnected };
-// });
-
-// 删除这个重复的send-message处理器
-// ipcMain.handle('send-message', async (event, message) => {
-//   if (ws && isConnected) {
-//     try {
-//       ws.send(JSON.stringify(message));
-//       return { success: true };
-//     } catch (error) {
-//       return { success: false, error: error.message };
-//     }
-//   }
-//   return { success: false, error: '未连接到WebSocket服务器' };
-// });
-
-// 添加MQTT连接函数
-function connectMQTT() {
-  if (mqttClient) {
-    mqttClient.end();
-  }
-
-  const mqttConfig = appConfig.mqtt;
-  // console.log("Connecting to MQTT broker:", mqttConfig.brokerUrl);
-
-  const options = {
-    clientId: mqttConfig.clientId,
-    clean: true,
-    connectTimeout: 4000,
-    reconnectPeriod: 1000,
-  };
-
-  // 优化认证信息设置：使用clientId作为username，如果有密码则传递
-  if (
-    (mqttConfig.clientId && mqttConfig.clientId !== "") ||
-    (mqttConfig.password && mqttConfig.password !== "")
-  ) {
-    options.username = mqttConfig.clientId || undefined;
-    options.password = mqttConfig.password || undefined;
-    // console.log("MQTT auth provided:", {
-    //   hasUsername: !!mqttConfig.clientId,
-    //   hasPassword: !!mqttConfig.password,
-    // });
-  } else {
-    // console.log("MQTT connecting without auth");
-  }
-
-  mqttClient = mqtt.connect(mqttConfig.brokerUrl, options);
-
-  mqttClient.on("connect", () => {
-    isMqttConnected = true;
-    // console.log("MQTT connected successfully");
-    safeWebContentsSend("mqtt-status", {
-      connected: true,
-      message: `已连接到MQTT服务器: ${mqttConfig.brokerUrl}`,
-    });
-
-    // 更新托盘菜单状态
-    updateTrayMenu();
-  });
-
-  mqttClient.on("error", (error) => {
-    // console.error("MQTT connection error:", error);
-    safeWebContentsSend("mqtt-error", {
-      error: error.message,
-    });
-  });
-
-  mqttClient.on("close", () => {
-    isMqttConnected = false;
-    // console.log("MQTT connection closed");
-    safeWebContentsSend("mqtt-status", {
-      connected: false,
-      message: "MQTT连接已断开",
-    });
-
-    // 更新托盘菜单状态
-    updateTrayMenu();
-  });
-}
-
-// 发送消息到MQTT
-function publishToMQTT(message) {
-  if (!mqttClient || !isMqttConnected) {
-    console.warn("MQTT not connected, message not sent:", message);
-    return false;
-  }
-
-  const mqttConfig = appConfig.mqtt;
-  // console.log("Current MQTT topic config:", mqttConfig.topic); // 添加这行调试
-
-  // 将WebSocket消息与deviceId包装为指定格式
-  const wrappedPayload = {
-    device: mqttConfig.clientId, // 使用 clientId 作为设备标识符
-    msg: JSON.stringify(message), // 将原始消息序列化为字符串
-  };
-
-  mqttClient.publish(
-    mqttConfig.topic,
-    JSON.stringify(wrappedPayload),
-    { qos: mqttConfig.qos },
-    (error) => {
-      if (error) {
-        //  console.error("MQTT publish error:", error);
-        safeWebContentsSend("mqtt-error", {
-          error: "MQTT发送失败: " + error.message,
-        });
-      } else {
-        // console.log("Message published to MQTT:", mqttConfig.topic);
-        // console.log("Wrapped payload:", JSON.stringify(wrappedPayload));
-        safeWebContentsSend("mqtt-message-sent", {
-          topic: mqttConfig.topic,
-          message: wrappedPayload,
-        });
-      }
-    }
-  );
-
-  return true;
-}
-
-// 添加MQTT相关的IPC处理
-ipcMain.handle("connect-mqtt", async () => {
-  connectMQTT();
-  return { success: true };
-});
-
-ipcMain.handle("disconnect-mqtt", async () => {
-  if (mqttClient) {
-    mqttClient.end();
-    mqttClient = null;
-    isMqttConnected = false;
-  }
-  return { success: true };
-});
-
-ipcMain.handle("get-mqtt-status", async () => {
-  return {
-    connected: isMqttConnected,
-    config: appConfig.mqtt,
-  };
-});
-
-ipcMain.handle("publish-mqtt-message", async (event, message) => {
-  const success = publishToMQTT(message);
-  return { success };
-});
